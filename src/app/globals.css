@@ -41,6 +41,26 @@
   --shadow-ring: 0 0 0 6px rgba(57, 255, 136, 0.14);
 }
 
+/* Logo mark colours that differ between themes (brand/svg/mark-on-dark.svg vs mark-on-light.svg). */
+:root {
+  --wg-peg: #f5c842;
+  --wg-beam-end: #8fe39a;
+  --wg-green: #8fe39a;
+  --wg-string-1: #f2f3f0;
+  --wg-fret-op: 0.6;
+  --wg-shine-op: 0.22;
+  --wg-rosette-op: 0.75;
+}
+:root[data-theme="light"] {
+  --wg-peg: #e9b72c;
+  --wg-beam-end: #4cc764;
+  --wg-green: #2f9e4f;
+  --wg-string-1: #0b0d0c;
+  --wg-fret-op: 0.7;
+  --wg-shine-op: 0.3;
+  --wg-rosette-op: 0.85;
+}
+
 /*
  * Light theme ("Stage Light" from the plan PDF: warm paper, dark ink). Dark stays the default;
  * the header toggle sets <html data-theme="light">. Text colours meet WCAG AA on the paper.

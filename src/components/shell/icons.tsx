@@ -8,15 +8,6 @@ const stroke = {
   strokeLinejoin: "round" as const,
 };
 
-export function LogoMark({ size = 19 }: P) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" {...stroke} strokeWidth={2.4}>
-      <path d="M4 17a8 8 0 0 1 16 0" />
-      <path d="M12 17l3.5-5.5" />
-    </svg>
-  );
-}
-
 export function ArrowRight({ size = 18 }: P) {
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" {...stroke} strokeWidth={2.4}>

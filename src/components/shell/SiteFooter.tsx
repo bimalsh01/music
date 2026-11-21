@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { Logo } from "./Logo";
 import type { Dictionary } from "@/i18n/dictionary";
 import { LOCALE_INFO, locales, type Locale } from "@/i18n/routing";
 import { INSTRUMENT_IDS } from "@/lib/music/instruments";
 import { INFO_PAGES, type InfoPage } from "@/lib/site";
 import { switchPath, toolPath, type ToolId } from "@/tools/registry";
-import { LogoMark } from "./icons";
 
 /**
  * Footer: every tool in this language, and the 15-language switcher. Each language link goes to the
@@ -33,11 +33,8 @@ export function SiteFooter({
       <div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-6 py-14">
         <div className="grid gap-12 min-[860px]:grid-cols-[1fr_2fr]">
           <div className="flex flex-col gap-5">
-            <span className="flex items-center gap-2.5 font-display text-xl font-extrabold tracking-[-0.02em]">
-              <span className="flex size-[34px] items-center justify-center rounded-full bg-accent text-on-accent">
-                <LogoMark />
-              </span>
-              {d.site.name}
+            <span className="flex items-center gap-2 font-display text-xl font-extrabold tracking-[-0.02em]">
+              <Logo id="footer" name={d.site.name} />
             </span>
             <p className="m-0 max-w-[320px] text-sm leading-relaxed text-muted">{d.site.footer.note}</p>
             <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0">

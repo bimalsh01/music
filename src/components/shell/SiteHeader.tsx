@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Dictionary } from "@/i18n/dictionary";
 import type { Locale } from "@/i18n/routing";
 import { getTool, homePath, toolPath, type ToolId, type ToolKind } from "@/tools/registry";
-import { ChordsIcon, GlobeIcon, LogoMark, MetronomeIcon, TunerIcon } from "./icons";
+import { ChordsIcon, GlobeIcon, MetronomeIcon, TunerIcon } from "./icons";
+import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface Props {
@@ -30,12 +31,9 @@ export function SiteHeader({ locale, toolId, site }: Props) {
       <div className="mx-auto flex h-[var(--m-header-h)] max-w-[1200px] items-center justify-between gap-x-4 px-6 min-[860px]:h-[72px]">
         <Link
           href={homePath(locale)}
-          className="order-1 flex min-h-11 items-center gap-2.5 font-display text-xl font-extrabold tracking-[-0.02em] text-ink no-underline"
+          className="order-1 flex min-h-11 items-center gap-2 font-display text-xl font-extrabold tracking-[-0.02em] text-ink no-underline"
         >
-          <span className="flex size-[34px] items-center justify-center rounded-full bg-accent text-on-accent">
-            <LogoMark />
-          </span>
-          {site.name}
+          <Logo id="header" name={site.name} />
         </Link>
 
         <nav
