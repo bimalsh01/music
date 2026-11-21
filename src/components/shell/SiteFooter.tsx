@@ -33,7 +33,7 @@ export function SiteFooter({
       <div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-6 py-14">
         <div className="grid gap-12 min-[860px]:grid-cols-[1fr_2fr]">
           <div className="flex flex-col gap-5">
-            <span className="flex items-center gap-2 font-display text-xl font-extrabold tracking-[-0.02em]">
+            <span className="flex items-center text-[26px]">
               <Logo id="footer" name={d.site.name} />
             </span>
             <p className="m-0 max-w-[320px] text-sm leading-relaxed text-muted">{d.site.footer.note}</p>

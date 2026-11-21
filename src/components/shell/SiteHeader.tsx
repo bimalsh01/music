@@ -31,7 +31,7 @@ export function SiteHeader({ locale, toolId, site }: Props) {
       <div className="mx-auto flex h-[var(--m-header-h)] max-w-[1200px] items-center justify-between gap-x-4 px-6 min-[860px]:h-[72px]">
         <Link
           href={homePath(locale)}
-          className="order-1 flex min-h-11 items-center gap-2 font-display text-xl font-extrabold tracking-[-0.02em] text-ink no-underline"
+          className="order-1 flex min-h-11 items-center text-[22px] no-underline min-[860px]:text-[26px]"
         >
           <Logo id="header" name={site.name} />
         </Link>

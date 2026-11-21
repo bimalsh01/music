@@ -50,6 +50,10 @@
   --wg-fret-op: 0.6;
   --wg-shine-op: 0.22;
   --wg-rosette-op: 0.75;
+  /* Wordmark (brand/html/logo-dark.html). */
+  --wg-word: #f2f3f0;
+  --wg-brand: #80f98f;
+  --wg-dotcom: #a3a8a4;
 }
 :root[data-theme="light"] {
   --wg-peg: #e9b72c;
@@ -59,6 +63,9 @@
   --wg-fret-op: 0.7;
   --wg-shine-op: 0.3;
   --wg-rosette-op: 0.85;
+  --wg-word: #0b0d0c;
+  --wg-brand: #15803d;
+  --wg-dotcom: #5b615d;
 }
 
 /*
