@@ -14,7 +14,7 @@ interface Props {
 }
 
 /** The three tools, always one tap away. "Tuner" opens the guitar tuner; the others pick an instrument there. */
-const NAV: { kind: ToolKind; id: ToolId }[] = [
+const NAV: { kind: Exclude<ToolKind, "studio">; id: ToolId }[] = [
   { kind: "tuner", id: "guitar" },
   { kind: "metronome", id: "metronome" },
   { kind: "chords", id: "chords" },

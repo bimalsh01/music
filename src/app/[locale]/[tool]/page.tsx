@@ -5,6 +5,7 @@ import { ChordLookup } from "@/components/chords/ChordLookup";
 import { ChordIndex } from "@/components/chords/ChordPageContent";
 import { CHORD_PAGE_LOCALE } from "@/lib/music/chordPages";
 import { Metronome } from "@/components/metronome/Metronome";
+import { StudioLazy } from "@/components/studio/StudioLazy";
 import { HowTo, PageMain } from "@/components/shell/HowTo";
 import { SeoContent } from "@/components/shell/SeoContent";
 import { SiteFooter } from "@/components/shell/SiteFooter";
@@ -14,7 +15,7 @@ import { getDictionary } from "@/i18n/dictionary";
 import type { Locale } from "@/i18n/routing";
 import { INSTRUMENT_IDS, type InstrumentId } from "@/lib/music/instruments";
 import { faqJsonLd, pageMetadata, toolJsonLd } from "@/lib/seo";
-import { toolBySlug, toolPath, toolsFor } from "@/tools/registry";
+import { toolBySlug, toolPath, toolsFor, type StudioId } from "@/tools/registry";
 
 export const dynamicParams = false;
 
@@ -50,6 +51,10 @@ export default async function ToolPage({ params }: PageProps<"/[locale]/[tool]">
   } else if (tool.kind === "metronome") {
     body = <Metronome L={d.metronome} ui={d.site} />;
     text = d.metronome;
+  } else if (tool.kind === "studio") {
+    const focus = tool.id as StudioId;
+    body = <StudioLazy locale={locale} focus={focus} L={d.studio} />;
+    text = { how: d.studio.how, how1: d.studio.how1, how2: d.studio.how2, how3: d.studio.how3, next: d.studio.nextBy[focus] };
   } else {
     body = <ChordLookup locale={locale} L={d.chords} ui={d.site} />;
     text = d.chords;

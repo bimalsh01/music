@@ -1,8 +1,10 @@
 import type { Locale } from "@/i18n/routing";
 import type { InstrumentId } from "@/lib/music/instruments";
 
-export type ToolKind = "tuner" | "metronome" | "chords";
-export type ToolId = InstrumentId | "metronome" | "chords";
+export type ToolKind = "tuner" | "metronome" | "chords" | "studio";
+/** Studio pages: one play-along studio, four landing pages each leading with one job. */
+export type StudioId = "slower" | "pitch" | "identifier" | "keyfinder";
+export type ToolId = InstrumentId | "metronome" | "chords" | StudioId;
 
 export interface Tool {
   id: ToolId;
@@ -72,6 +74,48 @@ export const TOOLS: readonly Tool[] = [
       zh: "chords", ru: "akkordy", pl: "akordy", nl: "akkoorden", tr: "akorlar", id: "kunci-akor", hi: "chords",
     },
     next: "guitar",
+  },
+  // Play-along studio (Phase 1). Keywords from Rankability (US): song slower 8.1K, pitch changer 14.8K,
+  // chord identifier 8.1K, song key finder 8.1K. Not linked from the older pages' copy.
+  {
+    id: "slower",
+    kind: "studio",
+    slugs: {
+      en: "song-slower", pt: "desacelerar-musica", es: "ralentizar-cancion", fr: "ralentir-musique", de: "song-verlangsamen",
+      it: "rallentare-canzone", ja: "song-slower", ko: "song-slower", zh: "song-slower", ru: "zamedlit-pesnyu",
+      pl: "spowolnij-piosenke", nl: "nummer-vertragen", tr: "sarki-yavaslatma", id: "perlambat-lagu", hi: "song-slower",
+    },
+    next: "pitch",
+  },
+  {
+    id: "pitch",
+    kind: "studio",
+    slugs: {
+      en: "pitch-changer", pt: "mudar-tom-da-musica", es: "cambiar-tono-cancion", fr: "changer-tonalite", de: "tonart-aendern",
+      it: "cambiare-tonalita", ja: "pitch-changer", ko: "pitch-changer", zh: "pitch-changer", ru: "izmenit-tonalnost",
+      pl: "zmiana-tonacji", nl: "toonhoogte-veranderen", tr: "ton-degistirici", id: "ubah-nada-lagu", hi: "pitch-changer",
+    },
+    next: "identifier",
+  },
+  {
+    id: "identifier",
+    kind: "studio",
+    slugs: {
+      en: "chord-identifier", pt: "identificar-acordes", es: "identificador-de-acordes", fr: "detecteur-accords", de: "akkorde-erkennen",
+      it: "riconoscere-accordi", ja: "chord-identifier", ko: "chord-identifier", zh: "chord-identifier", ru: "opredelit-akkordy",
+      pl: "rozpoznawanie-akordow", nl: "akkoorden-herkennen", tr: "akor-bulucu", id: "deteksi-kunci-gitar", hi: "chord-identifier",
+    },
+    next: "keyfinder",
+  },
+  {
+    id: "keyfinder",
+    kind: "studio",
+    slugs: {
+      en: "song-key-finder", pt: "descobrir-tom-da-musica", es: "detector-de-tonalidad", fr: "trouver-tonalite", de: "tonart-bestimmen",
+      it: "trovare-tonalita", ja: "song-key-finder", ko: "song-key-finder", zh: "song-key-finder", ru: "opredelit-tonalnost",
+      pl: "jaka-tonacja", nl: "toonsoort-vinden", tr: "sarki-tonu-bulma", id: "cari-nada-dasar-lagu", hi: "song-key-finder",
+    },
+    next: "slower",
   },
 ];
 

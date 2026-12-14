@@ -1,4 +1,5 @@
 import { ANALYSIS_RATE, type Analysis } from "./analyze";
+import { ANALYSIS_WORKER_URL } from "./worker-url";
 
 export interface LoadProgress {
   stage: "beats" | "chords";
@@ -58,7 +59,7 @@ export async function analysisSignal(buffer: AudioBuffer): Promise<Float32Array>
 /** Find chords, key and tempo in a Web Worker. */
 export function analyzeInWorker(signal: Float32Array, onProgress: (p: LoadProgress) => void): Promise<Analysis> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./analysis.worker.ts", import.meta.url), { type: "module" });
+    const worker = new Worker(ANALYSIS_WORKER_URL);
     worker.onmessage = (e) => {
       const m = e.data;
       if (m.type === "progress") onProgress(m);

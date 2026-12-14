@@ -15,8 +15,14 @@ import { tr } from "./tr";
 import { id } from "./id";
 import { hi } from "./hi";
 import type { PageSeo, SeoContent, SeoKey } from "./types";
+import { STUDIO_SEO } from "./studio";
 
-const CONTENT: Record<Locale, SeoContent> = { en, pt, es, fr, de, it, ja, ko, zh, ru, pl, nl, tr, id, hi };
+const BASE: Record<Locale, SeoContent> = { en, pt, es, fr, de, it, ja, ko, zh, ru, pl, nl, tr, id, hi };
+
+/** Each locale's copy, with the studio pages added alongside (existing pages unchanged). */
+const CONTENT = Object.fromEntries(
+  (Object.keys(BASE) as Locale[]).map((l) => [l, { ...BASE[l], pages: { ...BASE[l].pages, ...STUDIO_SEO[l] } }]),
+) as Record<Locale, SeoContent>;
 
 export function getSeoContent(locale: Locale): SeoContent {
   return CONTENT[locale];

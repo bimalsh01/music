@@ -11,7 +11,8 @@
     "test": "vitest run",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e",
     "e2e": "playwright test",
-    "indexnow": "node scripts/indexnow.mjs"
+    "indexnow": "node scripts/indexnow.mjs",
+    "studio:worker": "node scripts/build-studio-worker.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -37,6 +38,7 @@
     "eslint-config-next": "16.4.6",
     "jsdom": "31.0.1",
     "prettier": "3.10.1",
+    "rolldown": "1.2.19",
     "serwist": "9.5.15",
     "sharp": "0.35.5",
     "tailwindcss": "4.3.5",
