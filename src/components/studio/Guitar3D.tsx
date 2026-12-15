@@ -67,7 +67,7 @@ export function Guitar3D(props: Guitar3DProps) {
       try {
         const [THREE, { RoomEnvironment }] = await Promise.all([import("three"), import("three/examples/jsm/environments/RoomEnvironment.js")]);
         if (cancelled || !box.current) return;
-        api.current = build(THREE, RoomEnvironment, box.current, latest.current);
+        api.current = buildGuitar(THREE, RoomEnvironment, box.current, latest.current);
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -85,7 +85,7 @@ export function Guitar3D(props: Guitar3DProps) {
 
 type Three = typeof import("three");
 
-function build(THREE: Three, RoomEnvironment: typeof import("three/examples/jsm/environments/RoomEnvironment.js").RoomEnvironment, host: HTMLElement, first: Guitar3DProps): Api {
+export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/examples/jsm/environments/RoomEnvironment.js").RoomEnvironment, host: HTMLElement, first: Guitar3DProps): Api {
   const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -103,12 +103,12 @@ function build(THREE: Three, RoomEnvironment: typeof import("three/examples/jsm/
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
-  const envMap = pmrem.fromScene(room, 0.04).texture;
-  scene.environment = envMap;
+  const envTarget = pmrem.fromScene(room, 0.04);
+  scene.environment = envTarget.texture;
   scene.environmentIntensity = 0.7;
 
   const camera = new THREE.PerspectiveCamera(26, 2, 1, 2000);
-  const disposables: { dispose(): void }[] = [envMap, pmrem];
+  const disposables: { dispose(): void }[] = [envTarget, pmrem];
   const own = <X extends { dispose(): void }>(x: X) => (disposables.push(x), x);
 
   // ---------- Materials ----------
@@ -407,7 +407,7 @@ function build(THREE: Three, RoomEnvironment: typeof import("three/examples/jsm/
   };
 
   // ---------- Camera framing ----------
-  const VIEW = new THREE.Vector3(0, -Math.sin(0.62), Math.cos(0.62)).normalize();
+  const VIEW = new THREE.Vector3(0, -Math.sin(0.55), Math.cos(0.55)).normalize();
   const cam = { x: 26, d: 260 };
   const goal = { x: 26, d: 260 };
   let width = 1;
@@ -428,7 +428,7 @@ function build(THREE: Three, RoomEnvironment: typeof import("three/examples/jsm/
       const xs = dotXs.length ? dotXs : [fretX(1), fretX(3)];
       x0 = Math.min(...xs) - (narrow ? 4.5 : 9);
       x1 = Math.max(...xs) + (narrow ? 4.5 : 7);
-      const minW = Math.min(60, width / 26);
+      const minW = Math.min(60, width / 32);
       if (x1 - x0 < minW) {
         const c = (x0 + x1) / 2;
         x0 = Math.max(-19, c - minW / 2);

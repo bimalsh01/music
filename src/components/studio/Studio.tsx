@@ -76,7 +76,7 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
   const [fixing, setFixing] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [pendingA, setPendingA] = useState<number | null>(null);
-  /** null: zoom in on the fingers while the song plays, show the whole guitar when paused. */
+  /** null: zoomed in on the fingers (the default once a song is loaded); false shows the whole guitar. */
   const [zoom, setZoom] = useState<boolean | null>(null);
   const [panel, setPanel] = useState(false);
 
@@ -496,7 +496,7 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
   const lastMark = marks[marks.length - 1];
   const fingering = fingeringFor(curShape);
   const showNext = playing && !!nxt && untilNext < 1.6 && nextShape !== curShape;
-  const close = zoom ?? playing;
+  const close = zoom ?? true;
 
   const chordLink = (c: ChordCode) => {
     if (c < 0 || locale !== CHORD_PAGE_LOCALE) return null;
