@@ -486,8 +486,11 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
   while (nextIndex < chords.length && chords[nextIndex].chord === (cur?.chord ?? -2)) nextIndex++;
   const nxt = nextIndex < chords.length ? chords[nextIndex] : null;
   // Before the first chord starts, show the first chord so there's something to hold.
-  const curShape = cur ? shape(cur.chord) : now < (chords[0]?.start ?? 0) && chords[0] ? shape(chords[0].chord) : -1;
+  const heldShape = cur ? shape(cur.chord) : now < (chords[0]?.start ?? 0) && chords[0] ? shape(chords[0].chord) : -1;
   const nextShape = nxt ? shape(nxt.chord) : -1;
+  // While paused on a rest (like the silence before a song starts), show the chord that comes next,
+  // so a beginner always sees where to put their fingers before pressing Play.
+  const curShape = heldShape < 0 && !playing && nxt ? nextShape : heldShape;
   const untilNext = nxt ? Math.max(0, (nxt.start - now) / settings.rate) : 0;
   const countdown = nxt && cur ? Math.min(1, Math.max(0, (now - cur.start) / Math.max(0.01, nxt.start - cur.start))) : 0;
   const shiftedKey = { root: (a.key.root + keyShift + 12) % 12, minor: a.key.minor };
