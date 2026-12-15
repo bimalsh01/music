@@ -9,7 +9,8 @@
       "label": "工具",
       "tuner": "调音器",
       "metronome": "节拍器",
-      "chords": "和弦"
+      "chords": "和弦",
+      "studio": "一起弹"
     },
     "theme": {
       "toLight": "切换到浅色模式",

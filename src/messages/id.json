@@ -9,7 +9,8 @@
       "label": "Alat",
       "tuner": "Tuner",
       "metronome": "Metronom",
-      "chords": "Kunci"
+      "chords": "Kunci",
+      "studio": "Main bersama"
     },
     "theme": {
       "toLight": "Beralih ke mode terang",

@@ -9,7 +9,8 @@
       "label": "Strumenti",
       "tuner": "Accordatore",
       "metronome": "Metronomo",
-      "chords": "Accordi"
+      "chords": "Accordi",
+      "studio": "Suona insieme"
     },
     "theme": {
       "toLight": "Passa alla modalità chiara",

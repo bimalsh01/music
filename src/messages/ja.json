@@ -9,7 +9,8 @@
       "label": "ツール",
       "tuner": "チューナー",
       "metronome": "メトロノーム",
-      "chords": "コード"
+      "chords": "コード",
+      "studio": "一緒に弾く"
     },
     "theme": {
       "toLight": "ライトモードに切り替え",

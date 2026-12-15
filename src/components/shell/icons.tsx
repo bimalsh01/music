@@ -149,6 +149,16 @@ export function ChordsIcon({ size = 22 }: P) {
   );
 }
 
+/** Play along (a play button over a waveform). */
+export function PlayAlongIcon({ size = 22 }: P) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" {...stroke} strokeWidth={2}>
+      <path d="M3 12h2M7 8v8M19 10v4M21 12h0" />
+      <path d="M10 7.5v9l7-4.5z" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** Settings (sliders). */
 export function SlidersIcon({ size = 20 }: P) {
   return (

@@ -9,7 +9,8 @@
       "label": "도구",
       "tuner": "튜너",
       "metronome": "메트로놈",
-      "chords": "코드"
+      "chords": "코드",
+      "studio": "함께 연주"
     },
     "theme": {
       "toLight": "라이트 모드로 전환",

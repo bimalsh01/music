@@ -9,7 +9,8 @@
       "label": "Herramientas",
       "tuner": "Afinador",
       "metronome": "Metrónomo",
-      "chords": "Acordes"
+      "chords": "Acordes",
+      "studio": "Tocar junto"
     },
     "theme": {
       "toLight": "Cambiar a modo claro",

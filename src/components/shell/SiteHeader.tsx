@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Dictionary } from "@/i18n/dictionary";
 import type { Locale } from "@/i18n/routing";
 import { getTool, homePath, toolPath, type ToolId, type ToolKind } from "@/tools/registry";
-import { ChordsIcon, GlobeIcon, MetronomeIcon, TunerIcon } from "./icons";
+import { ChordsIcon, GlobeIcon, MetronomeIcon, PlayAlongIcon, TunerIcon } from "./icons";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -13,11 +13,12 @@ interface Props {
   site: Dictionary["site"];
 }
 
-/** The three tools, always one tap away. "Tuner" opens the guitar tuner; the others pick an instrument there. */
-const NAV: { kind: Exclude<ToolKind, "studio">; id: ToolId }[] = [
+/** The tools, always one tap away. "Tuner" opens the guitar tuner; "Play along" opens the studio. */
+const NAV: { kind: ToolKind; id: ToolId }[] = [
   { kind: "tuner", id: "guitar" },
   { kind: "metronome", id: "metronome" },
   { kind: "chords", id: "chords" },
+  { kind: "studio", id: "slower" },
 ];
 
 /**
@@ -75,10 +76,10 @@ export function SiteHeader({ locale, toolId, site }: Props) {
   );
 }
 
-const NAV_ICON = { tuner: TunerIcon, metronome: MetronomeIcon, chords: ChordsIcon } as const;
+const NAV_ICON = { tuner: TunerIcon, metronome: MetronomeIcon, chords: ChordsIcon, studio: PlayAlongIcon } as const;
 
 /**
- * Phones only: the three tools as a fixed bottom tab bar (icon + label), clear of the iPhone home
+ * Phones only: the tools as a fixed bottom tab bar (icon + label), clear of the iPhone home
  * indicator. Rendered outside the header because the header's backdrop blur would trap `fixed`.
  */
 export function BottomNav({ locale, toolId, site }: Props) {
@@ -88,7 +89,7 @@ export function BottomNav({ locale, toolId, site }: Props) {
       aria-label={site.nav.label}
       className="fixed inset-x-0 bottom-0 z-20 border-t border-inset bg-bg/90 pb-[var(--safe-b)] backdrop-blur-[14px] min-[860px]:hidden"
     >
-      <div className="mx-auto grid h-[var(--m-nav-h)] max-w-[520px] grid-cols-3">
+      <div className="mx-auto grid h-[var(--m-nav-h)] max-w-[560px] grid-cols-4">
         {NAV.map(({ kind, id }) => {
           const on = kind === activeKind;
           const Icon = NAV_ICON[kind];
@@ -97,7 +98,7 @@ export function BottomNav({ locale, toolId, site }: Props) {
               key={kind}
               href={toolPath(locale, id)!}
               aria-current={on ? "page" : undefined}
-              className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold no-underline ${
+              className={`flex flex-col items-center justify-center gap-1 px-0.5 text-center text-[11px] leading-tight font-semibold no-underline ${
                 on ? "text-accent-text" : "text-muted"
               }`}
             >

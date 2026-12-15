@@ -4,7 +4,9 @@ import type { Dictionary } from "@/i18n/dictionary";
 import { LOCALE_INFO, locales, type Locale } from "@/i18n/routing";
 import { INSTRUMENT_IDS } from "@/lib/music/instruments";
 import { INFO_PAGES, type InfoPage } from "@/lib/site";
-import { switchPath, toolPath, type ToolId } from "@/tools/registry";
+import { switchPath, toolPath, type StudioId, type ToolId } from "@/tools/registry";
+
+const STUDIO_IDS: readonly StudioId[] = ["slower", "pitch", "identifier", "keyfinder"];
 
 /**
  * Footer: every tool in this language, and the 15-language switcher. Each language link goes to the
@@ -26,6 +28,7 @@ export function SiteFooter({
     ...INSTRUMENT_IDS.map((id) => ({ id, label: d.tuner.titles[id] })),
     { id: "metronome" as const, label: d.metronome.title },
     { id: "chords" as const, label: d.chords.title },
+    ...STUDIO_IDS.map((id) => ({ id, label: d.studio.titles[id] })),
   ].filter((t) => toolPath(locale, t.id));
 
   return (

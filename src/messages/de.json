@@ -9,7 +9,8 @@
       "label": "Werkzeuge",
       "tuner": "Stimmgerät",
       "metronome": "Metronom",
-      "chords": "Akkorde"
+      "chords": "Akkorde",
+      "studio": "Mitspielen"
     },
     "theme": {
       "toLight": "Zum hellen Modus wechseln",

@@ -9,7 +9,8 @@
       "label": "Tools",
       "tuner": "Tuner",
       "metronome": "Metronome",
-      "chords": "Chords"
+      "chords": "Chords",
+      "studio": "Play along"
     },
     "theme": {
       "toLight": "Switch to light mode",

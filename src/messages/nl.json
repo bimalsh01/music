@@ -9,7 +9,8 @@
       "label": "Tools",
       "tuner": "Stemapparaat",
       "metronome": "Metronoom",
-      "chords": "Akkoorden"
+      "chords": "Akkoorden",
+      "studio": "Meespelen"
     },
     "theme": {
       "toLight": "Overschakelen naar lichte modus",

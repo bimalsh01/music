@@ -9,7 +9,8 @@
       "label": "Outils",
       "tuner": "Accordeur",
       "metronome": "Métronome",
-      "chords": "Accords"
+      "chords": "Accords",
+      "studio": "Jouer avec"
     },
     "theme": {
       "toLight": "Passer en mode clair",
