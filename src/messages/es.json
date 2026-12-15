@@ -336,6 +336,24 @@
       "pitch": "Siguiente: Identificador de Acordes",
       "identifier": "Siguiente: Detector de Tonalidad",
       "keyfinder": "Siguiente: Ralentizar Canción"
+    },
+    "guide": {
+      "dot": "Punto verde: pisa la cuerda aquí. El número indica qué dedo usar.",
+      "fingers": "1 índice · 2 medio · 3 anular · 4 meñique",
+      "open": "Toca esta cuerda sin pisarla",
+      "muted": "No toques esta cuerda",
+      "bar": "Barra verde: apoya el dedo 1 plano sobre estas cuerdas",
+      "strum": "Luego rasguea las cuerdas iluminadas",
+      "noChord": "Aquí no hay acorde. Descansa o deja sonar.",
+      "preview": "Así aparecen los acordes en la guitarra. Elige una canción y pulsa Reproducir: los puntos verdes se mueven con la música.",
+      "zoomIn": "Acercar",
+      "zoomOut": "Guitarra completa",
+      "settings": "Ajustes",
+      "hideSettings": "Ocultar ajustes",
+      "guitar": "Guitarra 3D que muestra dónde poner los dedos para {chord}",
+      "playHint": "Pulsa Reproducir. La guitarra muestra cada acorde al ritmo de la canción.",
+      "slowTip": "¿Muy rápido? Baja la velocidad en Ajustes.",
+      "comingUp": "Anillos punteados: el siguiente acorde"
     }
   }
 }

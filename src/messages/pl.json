@@ -336,6 +336,24 @@
       "pitch": "Dalej: Rozpoznawanie Akordów",
       "identifier": "Dalej: Jaka To Tonacja",
       "keyfinder": "Dalej: Spowolnij Piosenkę"
+    },
+    "guide": {
+      "dot": "Zielona kropka: dociśnij tu strunę. Cyfra mówi, którym palcem.",
+      "fingers": "1 wskazujący · 2 środkowy · 3 serdeczny · 4 mały",
+      "open": "Graj tę strunę bez dociskania",
+      "muted": "Nie graj tej struny",
+      "bar": "Zielona belka: połóż palec 1 płasko na tych strunach",
+      "strum": "Potem uderz w jasne struny",
+      "noChord": "Tu nie ma akordu. Odpocznij albo pozwól wybrzmieć.",
+      "preview": "Tak akordy pojawiają się na gitarze. Wybierz piosenkę i naciśnij Odtwórz: zielone kropki poruszają się z muzyką.",
+      "zoomIn": "Przybliż",
+      "zoomOut": "Cała gitara",
+      "settings": "Ustawienia",
+      "hideSettings": "Ukryj ustawienia",
+      "guitar": "Gitara 3D pokazująca, gdzie położyć palce dla {chord}",
+      "playHint": "Naciśnij Odtwórz. Gitara pokazuje każdy akord w rytm piosenki.",
+      "slowTip": "Za szybko? Zmniejsz tempo w Ustawieniach.",
+      "comingUp": "Przerywane kółka: następny akord"
     }
   }
 }

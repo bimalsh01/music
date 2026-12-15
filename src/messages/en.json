@@ -336,6 +336,24 @@
       "pitch": "Next: Chord Identifier",
       "identifier": "Next: Song Key Finder",
       "keyfinder": "Next: Song Slower"
+    },
+    "guide": {
+      "dot": "Green dot: press the string here. The number tells you which finger.",
+      "fingers": "1 pointer · 2 middle · 3 ring · 4 little",
+      "open": "Play this string without pressing it",
+      "muted": "Don't play this string",
+      "bar": "Green bar: lay finger 1 flat across these strings",
+      "strum": "Then strum the bright strings",
+      "noChord": "No chord here. Rest or let it ring.",
+      "preview": "This is how chords show up on the guitar. Choose a song and press Play: the green dots move with the music.",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Whole guitar",
+      "settings": "Settings",
+      "hideSettings": "Hide settings",
+      "guitar": "3D guitar showing where to put your fingers for {chord}",
+      "playHint": "Press Play. The guitar shows each chord in time with the song.",
+      "slowTip": "Too fast? Lower the speed in Settings.",
+      "comingUp": "Dashed rings: the next chord"
     }
   }
 }

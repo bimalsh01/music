@@ -336,6 +336,24 @@
       "pitch": "Próximo: Identificar Acordes",
       "identifier": "Próximo: Descobrir o Tom da Música",
       "keyfinder": "Próximo: Desacelerar Música"
+    },
+    "guide": {
+      "dot": "Ponto verde: aperte a corda aqui. O número diz qual dedo usar.",
+      "fingers": "1 indicador · 2 médio · 3 anelar · 4 mindinho",
+      "open": "Toque esta corda sem apertar",
+      "muted": "Não toque esta corda",
+      "bar": "Barra verde: deite o dedo 1 sobre estas cordas",
+      "strum": "Depois toque as cordas acesas",
+      "noChord": "Sem acorde aqui. Descanse ou deixe soar.",
+      "preview": "É assim que os acordes aparecem no violão. Escolha uma música e toque em Reproduzir: os pontos verdes acompanham a música.",
+      "zoomIn": "Aproximar",
+      "zoomOut": "Violão inteiro",
+      "settings": "Ajustes",
+      "hideSettings": "Ocultar ajustes",
+      "guitar": "Violão 3D mostrando onde colocar os dedos para {chord}",
+      "playHint": "Toque em Reproduzir. O violão mostra cada acorde no ritmo da música.",
+      "slowTip": "Rápido demais? Diminua a velocidade em Ajustes.",
+      "comingUp": "Círculos tracejados: o próximo acorde"
     }
   }
 }

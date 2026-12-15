@@ -336,6 +336,24 @@
       "pitch": "Sonraki: Akor Bulucu",
       "identifier": "Sonraki: Şarkı Tonu Bulma",
       "keyfinder": "Sonraki: Şarkı Yavaşlatma"
+    },
+    "guide": {
+      "dot": "Yeşil nokta: teli buradan bas. Sayı hangi parmağı kullanacağını söyler.",
+      "fingers": "1 işaret · 2 orta · 3 yüzük · 4 serçe",
+      "open": "Bu teli basmadan çal",
+      "muted": "Bu teli çalma",
+      "bar": "Yeşil çubuk: 1. parmağını bu tellerin üstüne düz yatır",
+      "strum": "Sonra parlak tellere vur",
+      "noChord": "Burada akor yok. Dinlen ya da çalmaya devam et.",
+      "preview": "Akorlar gitarda böyle görünür. Bir şarkı seç ve Oynat'a bas: yeşil noktalar müzikle birlikte hareket eder.",
+      "zoomIn": "Yakınlaştır",
+      "zoomOut": "Tüm gitar",
+      "settings": "Ayarlar",
+      "hideSettings": "Ayarları gizle",
+      "guitar": "{chord} için parmakların nereye gideceğini gösteren 3D gitar",
+      "playHint": "Oynat'a bas. Gitar her akoru şarkıyla aynı anda gösterir.",
+      "slowTip": "Çok mu hızlı? Ayarlar'dan hızı düşür.",
+      "comingUp": "Kesikli halkalar: sıradaki akor"
     }
   }
 }

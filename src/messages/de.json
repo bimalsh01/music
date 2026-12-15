@@ -336,6 +336,24 @@
       "pitch": "Weiter: Akkorde Erkennen",
       "identifier": "Weiter: Tonart Bestimmen",
       "keyfinder": "Weiter: Song Verlangsamen"
+    },
+    "guide": {
+      "dot": "Grüner Punkt: Saite hier drücken. Die Zahl sagt dir, welcher Finger.",
+      "fingers": "1 Zeigefinger · 2 Mittelfinger · 3 Ringfinger · 4 kleiner Finger",
+      "open": "Diese Saite spielen, ohne sie zu drücken",
+      "muted": "Diese Saite nicht spielen",
+      "bar": "Grüner Balken: Finger 1 flach über diese Saiten legen",
+      "strum": "Dann die hellen Saiten anschlagen",
+      "noChord": "Hier kein Akkord. Pause oder ausklingen lassen.",
+      "preview": "So erscheinen Akkorde auf der Gitarre. Wähle einen Song und drücke Abspielen: Die grünen Punkte bewegen sich mit der Musik.",
+      "zoomIn": "Heranzoomen",
+      "zoomOut": "Ganze Gitarre",
+      "settings": "Einstellungen",
+      "hideSettings": "Einstellungen ausblenden",
+      "guitar": "3D-Gitarre mit den Fingerpositionen für {chord}",
+      "playHint": "Drücke Abspielen. Die Gitarre zeigt jeden Akkord im Takt des Songs.",
+      "slowTip": "Zu schnell? Senke das Tempo in den Einstellungen.",
+      "comingUp": "Gestrichelte Ringe: der nächste Akkord"
     }
   }
 }

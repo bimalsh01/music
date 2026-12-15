@@ -336,6 +336,24 @@
       "pitch": "Volgende: Akkoorden Herkennen",
       "identifier": "Volgende: Toonsoort Vinden",
       "keyfinder": "Volgende: Nummer Vertragen"
+    },
+    "guide": {
+      "dot": "Groene stip: druk de snaar hier in. Het cijfer zegt welke vinger.",
+      "fingers": "1 wijsvinger · 2 middelvinger · 3 ringvinger · 4 pink",
+      "open": "Speel deze snaar zonder in te drukken",
+      "muted": "Speel deze snaar niet",
+      "bar": "Groene balk: leg vinger 1 plat over deze snaren",
+      "strum": "Sla daarna de heldere snaren aan",
+      "noChord": "Hier geen akkoord. Rust of laat klinken.",
+      "preview": "Zo verschijnen akkoorden op de gitaar. Kies een nummer en druk op Afspelen: de groene stippen bewegen mee met de muziek.",
+      "zoomIn": "Inzoomen",
+      "zoomOut": "Hele gitaar",
+      "settings": "Instellingen",
+      "hideSettings": "Instellingen verbergen",
+      "guitar": "3D-gitaar die laat zien waar je vingers moeten voor {chord}",
+      "playHint": "Druk op Afspelen. De gitaar toont elk akkoord in de maat van het nummer.",
+      "slowTip": "Te snel? Zet de snelheid lager in Instellingen.",
+      "comingUp": "Gestippelde ringen: het volgende akkoord"
     }
   }
 }

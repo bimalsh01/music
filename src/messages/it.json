@@ -336,6 +336,24 @@
       "pitch": "Avanti: Riconoscere gli Accordi",
       "identifier": "Avanti: Trovare la Tonalità di una Canzone",
       "keyfinder": "Avanti: Rallentare una Canzone"
+    },
+    "guide": {
+      "dot": "Punto verde: premi la corda qui. Il numero indica quale dito.",
+      "fingers": "1 indice · 2 medio · 3 anulare · 4 mignolo",
+      "open": "Suona questa corda senza premerla",
+      "muted": "Non suonare questa corda",
+      "bar": "Barra verde: appoggia il dito 1 piatto su queste corde",
+      "strum": "Poi pennella le corde illuminate",
+      "noChord": "Nessun accordo qui. Pausa o lascia suonare.",
+      "preview": "Ecco come appaiono gli accordi sulla chitarra. Scegli una canzone e premi Riproduci: i punti verdi si muovono con la musica.",
+      "zoomIn": "Ingrandisci",
+      "zoomOut": "Chitarra intera",
+      "settings": "Impostazioni",
+      "hideSettings": "Nascondi impostazioni",
+      "guitar": "Chitarra 3D che mostra dove mettere le dita per {chord}",
+      "playHint": "Premi Riproduci. La chitarra mostra ogni accordo a tempo con la canzone.",
+      "slowTip": "Troppo veloce? Abbassa la velocità nelle Impostazioni.",
+      "comingUp": "Cerchi tratteggiati: il prossimo accordo"
     }
   }
 }

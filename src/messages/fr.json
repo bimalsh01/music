@@ -336,6 +336,24 @@
       "pitch": "Suivant : Détecteur d'Accords",
       "identifier": "Suivant : Trouver la Tonalité d'une Chanson",
       "keyfinder": "Suivant : Ralentir une Musique"
+    },
+    "guide": {
+      "dot": "Point vert : appuie sur la corde ici. Le chiffre indique le doigt.",
+      "fingers": "1 index · 2 majeur · 3 annulaire · 4 auriculaire",
+      "open": "Joue cette corde sans appuyer",
+      "muted": "Ne joue pas cette corde",
+      "bar": "Barre verte : pose l'index (1) à plat sur ces cordes",
+      "strum": "Puis gratte les cordes éclairées",
+      "noChord": "Pas d'accord ici. Pause ou laisse sonner.",
+      "preview": "Voici comment les accords s'affichent sur la guitare. Choisis un morceau et appuie sur Lecture : les points verts suivent la musique.",
+      "zoomIn": "Zoomer",
+      "zoomOut": "Guitare entière",
+      "settings": "Réglages",
+      "hideSettings": "Masquer les réglages",
+      "guitar": "Guitare 3D qui montre où placer les doigts pour {chord}",
+      "playHint": "Appuie sur Lecture. La guitare montre chaque accord en rythme avec le morceau.",
+      "slowTip": "Trop rapide ? Baisse la vitesse dans Réglages.",
+      "comingUp": "Cercles en pointillés : l'accord suivant"
     }
   }
 }

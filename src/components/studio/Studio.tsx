@@ -18,7 +18,9 @@ import { chordLabel, isMinor, keyLabel, rootOf, transpose, type ChordCode } from
 import { PrimaryButton, RoundButton, Switch } from "@/components/shell/controls";
 import { ChevronLeft, ChevronRight, Mic, PlayTriangle, StopSquare } from "@/components/shell/icons";
 import { PageTitle } from "@/components/shell/HowTo";
+import { fingeringFor, type Fingering } from "@/lib/studio/fingering";
 import { ChordShape } from "./ChordShape";
+import { Guitar3D } from "./Guitar3D";
 import { Timeline } from "./Timeline";
 
 export type StudioFocus = "slower" | "pitch" | "identifier" | "keyfinder";
@@ -74,6 +76,9 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
   const [fixing, setFixing] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [pendingA, setPendingA] = useState<number | null>(null);
+  /** null: zoom in on the fingers while the song plays, show the whole guitar when paused. */
+  const [zoom, setZoom] = useState<boolean | null>(null);
+  const [panel, setPanel] = useState(false);
 
   const engine = useRef<Engine | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -127,6 +132,7 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
         setSong({ name: file.name, id, buffer, analysis, fine: fineLoudness(buffer) });
         setNow(0);
         setDelay(loadDelay());
+        setPanel(window.matchMedia("(min-width: 1280px)").matches);
         setPhase({ kind: "ready" });
       } catch (e) {
         if (e instanceof SongTooLongError) setPhase({ kind: "error", message: format(L.tooLong, { len: clock(e.seconds), max: clock(e.limit) }) });
@@ -398,24 +404,27 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
   }, [setup]);
 
   // ---------- Render ----------
+  const G = L.guide;
   if (phase.kind !== "ready" || !song) {
     return (
-      <section className="flex flex-col gap-6">
+      <section
+        className="mx-auto flex w-full max-w-[1400px] flex-col items-center gap-6 px-6 text-center"
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragOver(false);
+          const f = e.dataTransfer.files[0];
+          if (f && phase.kind !== "loading") void loadFile(f);
+        }}
+      >
         <PageTitle>{L.titles[focus]}</PageTitle>
         <p className="m-0 max-w-[640px] text-[17px] leading-relaxed text-muted">{L.intro[focus]}</p>
         <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragOver(false);
-            const f = e.dataTransfer.files[0];
-            if (f && phase.kind !== "loading") void loadFile(f);
-          }}
-          className={`flex min-h-[260px] flex-col items-center justify-center gap-5 rounded-[28px] border-2 border-dashed px-6 py-10 text-center ${dragOver ? "border-accent bg-flash" : "border-raised bg-surface"}`}
+          className={`flex w-full max-w-[560px] flex-col items-center justify-center gap-4 rounded-[28px] border-2 border-dashed px-6 py-8 ${dragOver ? "border-accent bg-flash" : "border-raised bg-surface"}`}
         >
           {phase.kind === "loading" ? (
             <div className="flex w-full max-w-[420px] flex-col gap-3" role="status" aria-live="polite">
@@ -452,6 +461,20 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
           />
         </div>
         <p className="m-0 text-sm font-semibold text-accent-text">{L.privacy}</p>
+        <Guitar3D
+          chord={PREVIEW_CHORD}
+          next={-1}
+          showNext={false}
+          capo={0}
+          close={false}
+          playing={false}
+          strum={0}
+          label={format(G.guitar, { chord: name(PREVIEW_CHORD) })}
+          fallback={<ChordShape chord={PREVIEW_CHORD} label={format(L.shapeOf, { chord: name(PREVIEW_CHORD) })} />}
+          className="h-[260px] w-full min-[640px]:h-[min(46vh,520px)]"
+        />
+        <p className="m-0 -mt-2 max-w-[560px] text-[15px] leading-relaxed text-muted">{G.preview}</p>
+        <Legend G={G} fingering={fingeringFor(PREVIEW_CHORD)} showNext={false} />
       </section>
     );
   }
@@ -462,7 +485,8 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
   let nextIndex = curIndex + 1;
   while (nextIndex < chords.length && chords[nextIndex].chord === (cur?.chord ?? -2)) nextIndex++;
   const nxt = nextIndex < chords.length ? chords[nextIndex] : null;
-  const curShape = cur ? shape(cur.chord) : -1;
+  // Before the first chord starts, show the first chord so there's something to hold.
+  const curShape = cur ? shape(cur.chord) : now < (chords[0]?.start ?? 0) && chords[0] ? shape(chords[0].chord) : -1;
   const nextShape = nxt ? shape(nxt.chord) : -1;
   const untilNext = nxt ? Math.max(0, (nxt.start - now) / settings.rate) : 0;
   const countdown = nxt && cur ? Math.min(1, Math.max(0, (now - cur.start) / Math.max(0.01, nxt.start - cur.start))) : 0;
@@ -470,12 +494,16 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
   const keyText = keyLabel(shiftedKey, naming, L.minor, L.major);
   const best = suggestCapo(chords, keyShift);
   const lastMark = marks[marks.length - 1];
+  const fingering = fingeringFor(curShape);
+  const showNext = playing && !!nxt && untilNext < 1.6 && nextShape !== curShape;
+  const close = zoom ?? playing;
 
   const chordLink = (c: ChordCode) => {
     if (c < 0 || locale !== CHORD_PAGE_LOCALE) return null;
     const p = chordPageFor(rootOf(c), isMinor(c) ? "min" : "maj");
     return p ? chordPagePath(p) : null;
   };
+  const curLink = chordLink(curShape);
 
   const speedControl = (
     <Control key="speed" label={L.speed} value={`${Math.round(settings.rate * 100)}%`} highlight={focus === "slower"}>
@@ -537,11 +565,19 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
     </Control>
   );
   const controls = focus === "pitch" ? [keyControl, speedControl, capoControl] : [speedControl, keyControl, capoControl];
+  const pill = "min-h-11 cursor-pointer rounded-full border-none px-4 text-sm font-bold";
 
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageTitle>{L.titles[focus]}</PageTitle>
+    <section className="flex w-full flex-col gap-4 px-4 min-[640px]:px-6">
+      {/* Top bar: what's loaded, and the two buttons that change the page. */}
+      <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-x-5 gap-y-2">
+        <h1 className="m-0 font-display text-xl font-extrabold tracking-[-0.02em] min-[860px]:text-2xl">{L.titles[focus]}</h1>
+        <span className="min-w-0 flex-1 truncate text-[15px] text-muted" title={song.name}>
+          {song.name}
+        </span>
+        <Fact label={L.key} value={keyText} big={focus === "keyfinder"} />
+        <Fact label={L.bpm} value={String(Math.round(a.bpm * settings.rate))} />
+        <Fact label={L.length} value={clock(a.duration)} />
         <button
           type="button"
           onClick={() => {
@@ -552,184 +588,235 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
             setSong(null);
             setPhase({ kind: "start" });
           }}
-          className="min-h-11 cursor-pointer rounded-full border-none bg-inset px-5 text-sm font-bold text-ink"
+          className={`${pill} bg-inset text-ink`}
         >
           {L.newSong}
         </button>
+        <button type="button" onClick={() => setPanel(!panel)} aria-expanded={panel} aria-controls="studio-settings" className={`${pill} inline-flex items-center gap-2 ${panel ? "bg-raised text-ink" : "bg-inset text-ink"}`}>
+          <SlidersIcon />
+          {panel ? G.hideSettings : G.settings}
+        </button>
       </div>
 
-      {/* Song bar */}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-surface px-5 py-4">
-        <span className="min-w-0 flex-1 truncate font-semibold" title={song.name}>
-          {song.name}
-        </span>
-        <Fact label={L.length} value={clock(a.duration)} />
-        <Fact label={L.key} value={keyText} big={focus === "keyfinder"} />
-        <Fact label={L.bpm} value={String(Math.round(a.bpm * settings.rate))} />
-      </div>
-
-      <Timeline
-        fine={song.fine}
-        duration={a.duration}
-        chords={chords.map((c) => ({ ...c, chord: shape(c.chord) }))}
-        label={L.timeline}
-        loop={settings.loop}
-        marks={marks}
-        getTime={getTime}
-        chordName={name}
-        onSeek={(t) => engine.current?.seek(t)}
-        onLoop={(s, e) => setLoop(s, e)}
-        onChordTap={(i) => {
-          pause();
-          setFixing(i);
-        }}
-      />
-      <p className="-mt-3 m-0 text-sm text-muted">{L.loopHint}</p>
-
-      {fixing !== null && chords[fixing] && (
-        <FixPanel
-          L={L}
-          time={clock(chords[fixing].start)}
-          current={shape(chords[fixing].chord)}
-          name={name}
-          onPick={(c) => fixChord(fixing, transpose(c, capo - keyShift))}
-          onMove={(d) => moveStart(fixing, d)}
-          canMove={fixing > 0}
-          onReset={settings.chords ? () => setSettings({ chords: null }) : null}
-          onClose={() => setFixing(null)}
-        />
-      )}
-
-      <div className="grid gap-6 min-[860px]:grid-cols-[1fr_1fr]">
-        {/* Now / next */}
-        <div className="flex flex-col gap-4 rounded-[28px] bg-surface p-6" aria-live="off">
-          <div className="flex items-end justify-between gap-4">
-            <div className="flex flex-col">
+      <div className={`mx-auto grid w-full max-w-[1600px] gap-6 ${panel ? "min-[1024px]:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
+        {/* Stage */}
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* Now / next */}
+          <div className="flex flex-wrap items-end justify-center gap-x-10 gap-y-2 pt-2" aria-live="off">
+            <div className="flex flex-col items-center">
               <span className="text-sm font-semibold text-muted">{L.now}</span>
-              <span className="font-display text-[64px] leading-none font-extrabold text-accent-text">{name(curShape)}</span>
+              <span className="font-display text-[56px] leading-none font-extrabold text-accent-text min-[860px]:text-[72px]">{curShape >= 0 ? name(curShape) : "–"}</span>
             </div>
-            <div className="flex flex-col items-end">
+            <div className="flex flex-col items-center opacity-70">
               <span className="text-sm font-semibold text-muted">{L.next}</span>
-              <span className="font-display text-[40px] leading-none font-bold">{nxt ? name(nextShape) : "–"}</span>
-              {nxt && <span className="text-sm tabular text-muted">{untilNext.toFixed(1)} s</span>}
+              <span className="font-display text-[32px] leading-none font-bold min-[860px]:text-[40px]">{nxt ? name(nextShape) : "–"}</span>
+              <span className="text-sm tabular text-muted">{nxt ? `${untilNext.toFixed(1)} s` : " "}</span>
             </div>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-inset" aria-hidden="true">
+          <div className="mx-auto h-1.5 w-full max-w-[520px] overflow-hidden rounded-full bg-inset" aria-hidden="true">
             <div className="h-full bg-accent" style={{ width: `${countdown * 100}%` }} />
           </div>
-          {setup === "playing" && lastMark && <MarkTip L={L} mark={lastMark} name={name} />}
+
+          {/* The guitar */}
+          <div className="relative">
+            <Guitar3D
+              chord={curShape}
+              next={nextShape}
+              showNext={showNext}
+              capo={capo}
+              close={close}
+              playing={playing}
+              strum={curIndex}
+              label={curShape >= 0 ? format(G.guitar, { chord: name(curShape) }) : G.noChord}
+              fallback={<ChordShape chord={curShape} label={format(L.shapeOf, { chord: name(curShape) })} size={200} />}
+              className="h-[300px] w-full min-[640px]:h-[min(58vh,620px)]"
+            />
+            <button
+              type="button"
+              onClick={() => setZoom(!close)}
+              className={`${pill} absolute top-2 right-2 inline-flex items-center gap-2 bg-surface/90 text-ink max-[639px]:hidden`}
+            >
+              <ZoomIcon out={close} />
+              {close ? G.zoomOut : G.zoomIn}
+            </button>
+            {capo > 0 && (
+              <span className="absolute top-2 left-2 rounded-full bg-surface/90 px-4 py-2 text-sm font-bold">{format(L.capoFret, { n: capo })}</span>
+            )}
+          </div>
+
+          {curShape < 0 ? <p className="m-0 text-center text-[15px] text-muted">{G.noChord}</p> : <Legend G={G} fingering={fingering} showNext={showNext} />}
+          {curLink && (
+            <a href={curLink} target="_blank" rel="noopener" className="self-center text-sm font-semibold text-accent-text">
+              {format(L.chordPage, { chord: name(curShape) })}
+            </a>
+          )}
+          {setup === "playing" && lastMark && (
+            <div className="self-center">
+              <MarkTip L={L} mark={lastMark} name={name} />
+            </div>
+          )}
           {cur && cur.confidence < 0.5 && setup !== "playing" && (
-            <button type="button" onClick={() => setFixing(curIndex)} className="min-h-11 cursor-pointer self-start rounded-full border-none bg-inset px-4 text-sm font-bold text-ink">
+            <button type="button" onClick={() => setFixing(curIndex)} className={`${pill} self-center bg-inset text-ink`}>
               {L.check}
             </button>
           )}
+
+          {/* Transport */}
+          <div className="flex items-center justify-center gap-4">
+            <RoundButton label={L.back5} onClick={() => engine.current?.seek(engine.current.songAt() - 5)}>
+              <ChevronLeft />
+            </RoundButton>
+            <PrimaryButton active={playing} onClick={() => (playing ? pause() : play())} className="w-[200px]" ariaLabel={playing ? L.pause : L.play}>
+              {playing ? <StopSquare /> : <PlayTriangle />}
+              {playing ? L.pause : L.play}
+            </PrimaryButton>
+            <RoundButton label={L.fwd5} onClick={() => engine.current?.seek(engine.current.songAt() + 5)}>
+              <ChevronRight />
+            </RoundButton>
+          </div>
+          <span className="tabular text-center text-sm text-muted">
+            {clock(now)} / {clock(a.duration)}
+          </span>
+          <p className="m-0 text-center text-[15px] text-muted">{playing ? G.slowTip : G.playHint}</p>
+
+          {/* Play along with a score */}
+          <div className="flex justify-center">
+            <PlayAlongPanel
+              L={L}
+              setup={setup}
+              micState={micState}
+              hasDelay={delay !== null}
+              delayMsg={delayMsg}
+              tuneHeard={tuneHeard}
+              tuneDiff={tuneDiff}
+              summary={summary}
+              best={settings.best}
+              name={name}
+              onOpen={() => setSetup(micState === "on" ? (delay === null ? "delay" : "ready") : "mic")}
+              onAllow={allowMic}
+              onNoMic={() => setSetup("ready")}
+              onMatchTune={() => {
+                const off = (tuneDiff ?? 0) / 100;
+                setTuneOffset(off);
+                engine.current?.set({ semitones: keyShift + off });
+                setSetup(delay === null ? "delay" : "ready");
+              }}
+              onTuneNext={() => setSetup(delay === null ? "delay" : "ready")}
+              onDelay={runDelayCheck}
+              onDelayNext={() => setSetup("ready")}
+              onRemeasure={() => setSetup("delay")}
+              onStart={() => startPlayAlong()}
+              onStop={finishPlayAlong}
+              onTryAgain={() => startPlayAlong(playStart.current)}
+              onLoopWeakest={() => {
+                const w = summary?.weakest[0];
+                if (!w) return;
+                const r = loopForChange(chords, w.index);
+                setLoop(r.start, r.end, true);
+                startPlayAlong(r.start);
+              }}
+              onNewSong={() => fileInput.current?.click()}
+              isIOS={isIOS()}
+            />
+          </div>
+
+          <div className="mt-4 flex flex-col gap-2">
+            <Timeline
+              fine={song.fine}
+              duration={a.duration}
+              chords={chords.map((c) => ({ ...c, chord: shape(c.chord) }))}
+              label={L.timeline}
+              loop={settings.loop}
+              marks={marks}
+              getTime={getTime}
+              chordName={name}
+              onSeek={(t) => engine.current?.seek(t)}
+              onLoop={(s, e) => setLoop(s, e)}
+              onChordTap={(i) => {
+                pause();
+                setFixing(i);
+              }}
+            />
+            <p className="m-0 text-sm text-muted">{L.loopHint}</p>
+          </div>
+
+          {fixing !== null && chords[fixing] && (
+            <FixPanel
+              L={L}
+              time={clock(chords[fixing].start)}
+              current={shape(chords[fixing].chord)}
+              name={name}
+              onPick={(c) => fixChord(fixing, transpose(c, capo - keyShift))}
+              onMove={(d) => moveStart(fixing, d)}
+              canMove={fixing > 0}
+              onReset={settings.chords ? () => setSettings({ chords: null }) : null}
+              onClose={() => setFixing(null)}
+            />
+          )}
+          <p className="m-0 text-center text-sm font-semibold text-accent-text">{L.privacy}</p>
         </div>
-        {/* Fretboard */}
-        <div className="flex items-center justify-around gap-4 rounded-[28px] bg-surface p-6">
-          <ShapeCard chord={curShape} name={name} L={L} href={chordLink(curShape)} />
-          <ShapeCard chord={nextShape} name={name} L={L} href={chordLink(nextShape)} faded />
-        </div>
-      </div>
 
-      {/* Transport */}
-      <div className="flex items-center justify-center gap-4">
-        <RoundButton label={L.back5} onClick={() => engine.current?.seek(engine.current.songAt() - 5)}>
-          <ChevronLeft />
-        </RoundButton>
-        <PrimaryButton active={playing} onClick={() => (playing ? pause() : play())} className="w-[200px]" ariaLabel={playing ? L.pause : L.play}>
-          {playing ? <StopSquare /> : <PlayTriangle />}
-          {playing ? L.pause : L.play}
-        </PrimaryButton>
-        <RoundButton label={L.fwd5} onClick={() => engine.current?.seek(engine.current.songAt() + 5)}>
-          <ChevronRight />
-        </RoundButton>
-      </div>
-      <span className="tabular text-center text-sm text-muted">
-        {clock(now)} / {clock(a.duration)}
-      </span>
-
-      <div className="grid gap-4 min-[860px]:grid-cols-3">{controls}</div>
-
-      {/* Loop */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface px-5 py-4">
-        <span className="font-semibold">{L.loop}</span>
-        <button
-          type="button"
-          onClick={() => setPendingA(snap(engine.current?.songAt() ?? 0))}
-          className={`min-h-11 cursor-pointer rounded-full border-none px-4 text-sm font-bold ${pendingA !== null ? "bg-accent text-on-accent" : "bg-inset text-ink"}`}
-        >
-          {L.setA}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            const b = engine.current?.songAt() ?? 0;
-            const s = pendingA ?? settings.loop?.start ?? 0;
-            setPendingA(null);
-            setLoop(s, b);
-          }}
-          className="min-h-11 cursor-pointer rounded-full border-none bg-inset px-4 text-sm font-bold text-ink"
-        >
-          {L.setB}
-        </button>
-        {settings.loop && (
+        {/* Settings: a side panel on wide screens, a sheet from the bottom on phones. */}
+        {panel && (
           <>
-            <span className="tabular text-sm text-muted">
-              {clock(settings.loop.start)} – {clock(settings.loop.end)}
-            </span>
-            <button type="button" onClick={() => setLoop(null)} className="min-h-11 cursor-pointer rounded-full border-none bg-inset px-4 text-sm font-bold text-ink">
-              {L.clearLoop}
-            </button>
+            <button type="button" aria-label={G.hideSettings} onClick={() => setPanel(false)} className="fixed inset-0 z-40 cursor-default border-none bg-black/50 min-[1024px]:hidden" />
+            <aside
+              id="studio-settings"
+              aria-label={G.settings}
+              onKeyDown={(e) => e.key === "Escape" && setPanel(false)}
+              className="flex flex-col gap-4 max-[1023px]:fixed max-[1023px]:inset-x-0 max-[1023px]:bottom-0 max-[1023px]:z-50 max-[1023px]:max-h-[80dvh] max-[1023px]:overflow-y-auto max-[1023px]:rounded-t-[28px] max-[1023px]:bg-bg max-[1023px]:p-5 max-[1023px]:pb-8 max-[1023px]:shadow-[0_-12px_40px_rgba(0,0,0,0.45)] min-[1024px]:sticky min-[1024px]:top-4 min-[1024px]:max-h-[calc(100dvh-2rem)] min-[1024px]:self-start min-[1024px]:overflow-y-auto"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="m-0 font-display text-xl font-bold">{G.settings}</h2>
+                <button type="button" onClick={() => setPanel(false)} aria-label={G.hideSettings} className="flex size-11 cursor-pointer items-center justify-center rounded-full border-none bg-inset text-xl text-ink">
+                  ×
+                </button>
+              </div>
+              {controls}
+              <div className="flex flex-col gap-3 rounded-2xl bg-surface px-5 py-4">
+                <span className="font-semibold">{L.loop}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPendingA(snap(engine.current?.songAt() ?? 0))}
+                    className={`${pill} ${pendingA !== null ? "bg-accent text-on-accent" : "bg-inset text-ink"}`}
+                  >
+                    {L.setA}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const b = engine.current?.songAt() ?? 0;
+                      const s = pendingA ?? settings.loop?.start ?? 0;
+                      setPendingA(null);
+                      setLoop(s, b);
+                    }}
+                    className={`${pill} bg-inset text-ink`}
+                  >
+                    {L.setB}
+                  </button>
+                  {settings.loop && (
+                    <button type="button" onClick={() => setLoop(null)} className={`${pill} bg-inset text-ink`}>
+                      {L.clearLoop}
+                    </button>
+                  )}
+                </div>
+                {settings.loop && (
+                  <span className="tabular text-sm text-muted">
+                    {clock(settings.loop.start)} – {clock(settings.loop.end)}
+                  </span>
+                )}
+                <Switch
+                  label={L.countIn}
+                  checked={settings.loop?.countIn ?? false}
+                  onChange={(v) => (settings.loop ? setLoop(settings.loop.start, settings.loop.end, v) : undefined)}
+                />
+              </div>
+              <p className="m-0 hidden text-sm text-muted min-[1024px]:block">{L.keys}</p>
+            </aside>
           </>
         )}
-        <div className="min-w-[260px] flex-1">
-          <Switch
-            label={L.countIn}
-            checked={settings.loop?.countIn ?? false}
-            onChange={(v) => (settings.loop ? setLoop(settings.loop.start, settings.loop.end, v) : undefined)}
-          />
-        </div>
       </div>
-      <p className="m-0 hidden text-sm text-muted min-[860px]:block">{L.keys}</p>
-
-      {/* Play along */}
-      <PlayAlongPanel
-        L={L}
-        setup={setup}
-        micState={micState}
-        hasDelay={delay !== null}
-        delayMsg={delayMsg}
-        tuneHeard={tuneHeard}
-        tuneDiff={tuneDiff}
-        summary={summary}
-        best={settings.best}
-        name={name}
-        onOpen={() => setSetup(micState === "on" ? (delay === null ? "delay" : "ready") : "mic")}
-        onAllow={allowMic}
-        onNoMic={() => setSetup("ready")}
-        onMatchTune={() => {
-          const off = (tuneDiff ?? 0) / 100;
-          setTuneOffset(off);
-          engine.current?.set({ semitones: keyShift + off });
-          setSetup(delay === null ? "delay" : "ready");
-        }}
-        onTuneNext={() => setSetup(delay === null ? "delay" : "ready")}
-        onDelay={runDelayCheck}
-        onDelayNext={() => setSetup("ready")}
-        onRemeasure={() => setSetup("delay")}
-        onStart={() => startPlayAlong()}
-        onStop={finishPlayAlong}
-        onTryAgain={() => startPlayAlong(playStart.current)}
-        onLoopWeakest={() => {
-          const w = summary?.weakest[0];
-          if (!w) return;
-          const r = loopForChange(chords, w.index);
-          setLoop(r.start, r.end, true);
-          startPlayAlong(r.start);
-        }}
-        onNewSong={() => fileInput.current?.click()}
-        isIOS={isIOS()}
-      />
       <input
         ref={fileInput}
         type="file"
@@ -745,8 +832,102 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
           }
         }}
       />
-      <p className="m-0 text-sm font-semibold text-accent-text">{L.privacy}</p>
     </section>
+  );
+}
+
+const PREVIEW_CHORD: ChordCode = 7; // G major
+
+/** What each mark on the guitar means, showing only the marks the current chord uses. */
+function Legend({ G, fingering, showNext }: { G: StudioText["guide"]; fingering: Fingering | null; showNext: boolean }) {
+  if (!fingering) return null;
+  const open = fingering.frets.some((f) => f === 0);
+  const muted = fingering.frets.some((f) => f === null);
+  const item = "flex items-center gap-2 text-[15px]";
+  return (
+    <ul className="m-0 mx-auto flex max-w-[980px] list-none flex-wrap items-center justify-center gap-x-6 gap-y-2 p-0">
+      <li className={item}>
+        <MarkIcon kind="dot" />
+        <span>
+          {G.dot} <span className="text-muted">({G.fingers})</span>
+        </span>
+      </li>
+      {fingering.barre && (
+        <li className={item}>
+          <MarkIcon kind="bar" />
+          {G.bar}
+        </li>
+      )}
+      {open && (
+        <li className={item}>
+          <MarkIcon kind="open" />
+          {G.open}
+        </li>
+      )}
+      {muted && (
+        <li className={item}>
+          <MarkIcon kind="muted" />
+          {G.muted}
+        </li>
+      )}
+      {showNext && (
+        <li className={item}>
+          <MarkIcon kind="ghost" />
+          {G.comingUp}
+        </li>
+      )}
+      <li className={`${item} font-semibold`}>{G.strum}</li>
+    </ul>
+  );
+}
+
+function MarkIcon({ kind }: { kind: "dot" | "bar" | "open" | "muted" | "ghost" }) {
+  return (
+    <svg width={kind === "bar" ? 34 : 22} height={22} viewBox={kind === "bar" ? "0 0 34 22" : "0 0 22 22"} aria-hidden="true" className="shrink-0">
+      {kind === "dot" && (
+        <>
+          <circle cx={11} cy={11} r={10} fill="#39ff88" stroke="#0b0d0c" strokeWidth={1.2} />
+          <text x={11} y={15.5} textAnchor="middle" fontSize={13} fontWeight={800} fill="#0b0d0c">
+            1
+          </text>
+        </>
+      )}
+      {kind === "bar" && <rect x={1} y={5} width={32} height={12} rx={6} fill="#39ff88" />}
+      {kind === "open" && (
+        <>
+          <circle cx={11} cy={11} r={10} fill="rgba(9,10,10,0.6)" />
+          <circle cx={11} cy={11} r={6} fill="none" stroke="#39ff88" strokeWidth={2.4} />
+        </>
+      )}
+      {kind === "muted" && (
+        <>
+          <circle cx={11} cy={11} r={10} fill="rgba(9,10,10,0.6)" />
+          <path d="M7 7l8 8M15 7l-8 8" stroke="#ff6b6b" strokeWidth={2.4} strokeLinecap="round" />
+        </>
+      )}
+      {kind === "ghost" && <circle cx={11} cy={11} r={9} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray="4 3" />}
+    </svg>
+  );
+}
+
+function SlidersIcon() {
+  return (
+    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+      <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+      <circle cx={16} cy={6} r={2} />
+      <circle cx={10} cy={12} r={2} />
+      <circle cx={18} cy={18} r={2} />
+    </svg>
+  );
+}
+
+function ZoomIcon({ out }: { out: boolean }) {
+  return (
+    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+      <circle cx={10.5} cy={10.5} r={6.5} />
+      <path d="M15.5 15.5L20 20M7.5 10.5h6" />
+      {!out && <path d="M10.5 7.5v6" />}
+    </svg>
   );
 }
 
@@ -778,22 +959,6 @@ function Control({ label, value, highlight = false, children }: { label: string;
         <span className="tabular text-sm font-bold text-accent-text">{value}</span>
       </div>
       <div className="flex items-center gap-3">{children}</div>
-    </div>
-  );
-}
-
-function ShapeCard({ chord, name, L, href, faded = false }: { chord: ChordCode; name: (c: ChordCode) => string; L: StudioText; href: string | null; faded?: boolean }) {
-  const label = format(L.shapeOf, { chord: name(chord) });
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <ChordShape chord={chord} label={label} faded={faded} size={faded ? 110 : 150} />
-      {href ? (
-        <a href={href} target="_blank" rel="noopener" className={`text-sm font-semibold ${faded ? "text-muted" : "text-accent-text"}`}>
-          {format(L.chordPage, { chord: name(chord) })}
-        </a>
-      ) : (
-        <span className={`text-sm font-semibold ${faded ? "text-muted" : ""}`}>{name(chord)}</span>
-      )}
     </div>
   );
 }
@@ -846,14 +1011,14 @@ function PlayAlongPanel(p: {
   const secondary = `${btn} bg-inset text-ink`;
   if (p.setup === "off") {
     return (
-      <PrimaryButton onClick={p.onOpen} className="w-full max-w-[360px] self-center">
+      <button type="button" onClick={p.onOpen} className={`${secondary} inline-flex items-center gap-2`}>
         <Mic />
         {L.playAlong}
-      </PrimaryButton>
+      </button>
     );
   }
   return (
-    <div className="flex flex-col gap-4 rounded-[28px] bg-surface p-6">
+    <div className="flex w-full max-w-[640px] flex-col gap-4 rounded-[28px] bg-surface p-6">
       <h2 className="m-0 font-display text-2xl font-bold">{p.setup === "score" ? L.scoreTitle : L.playAlong}</h2>
       {p.setup === "mic" && (
         <>

@@ -336,6 +336,24 @@
       "pitch": "Berikutnya: Deteksi Kunci Gitar",
       "identifier": "Berikutnya: Cari Nada Dasar Lagu",
       "keyfinder": "Berikutnya: Perlambat Lagu"
+    },
+    "guide": {
+      "dot": "Titik hijau: tekan senar di sini. Angkanya menunjukkan jari yang dipakai.",
+      "fingers": "1 telunjuk · 2 tengah · 3 manis · 4 kelingking",
+      "open": "Petik senar ini tanpa ditekan",
+      "muted": "Jangan petik senar ini",
+      "bar": "Batang hijau: letakkan jari 1 mendatar di senar-senar ini",
+      "strum": "Lalu genjreng senar yang terang",
+      "noChord": "Tidak ada kunci di sini. Istirahat atau biarkan berbunyi.",
+      "preview": "Beginilah kunci muncul di gitar. Pilih lagu lalu tekan Putar: titik hijau bergerak mengikuti musik.",
+      "zoomIn": "Perbesar",
+      "zoomOut": "Seluruh gitar",
+      "settings": "Pengaturan",
+      "hideSettings": "Sembunyikan pengaturan",
+      "guitar": "Gitar 3D yang menunjukkan posisi jari untuk {chord}",
+      "playHint": "Tekan Putar. Gitar menunjukkan setiap kunci sesuai irama lagu.",
+      "slowTip": "Terlalu cepat? Turunkan kecepatan di Pengaturan.",
+      "comingUp": "Lingkaran putus-putus: kunci berikutnya"
     }
   }
 }
