@@ -1,4 +1,5 @@
 import { guitarVoicings, OPEN_MIDI } from "@/lib/music/chords";
+import { fingeringFor } from "@/lib/studio/fingering";
 import { isMinor, rootOf, type ChordCode } from "@/lib/studio/theory";
 
 /** Compact guitar chord diagram (first shape from the chord tool) for the play-along fretboard. */
@@ -23,6 +24,8 @@ export function ChordShape({ chord, label, faded = false, size = 150 }: { chord:
   const sx = (i: number) => left + (i * (right - left)) / 5;
   const cy = (f: number) => top + (f - base + 0.5) * fretH;
   const rootPc = rootOf(chord);
+  // The same fingers as the 3D guitar, numbered (1 pointer, 2 middle, 3 ring, 4 little).
+  const fingers = fingeringFor(chord);
   return (
     <svg
       role="img"
@@ -52,10 +55,21 @@ export function ChordShape({ chord, label, faded = false, size = 150 }: { chord:
         ) : null,
       )}
       {v.barre && <rect x={sx(v.barre.from) - 6} y={cy(v.barre.fret) - 6} width={sx(v.barre.to) - sx(v.barre.from) + 12} height={12} rx={6} fill="var(--color-accent)" />}
-      {v.frets.map((f, i) => {
-        if (f === null || f === 0) return null;
-        const pc = (OPEN_MIDI[i] + f) % 12;
-        return <circle key={`d${i}`} cx={sx(i)} cy={cy(f)} r={6} fill={pc === rootPc ? "#FFFFFF" : "var(--color-accent)"} stroke="#090A0A" strokeWidth={0.6} />;
+      {v.barre && (
+        <text x={sx(v.barre.from)} y={cy(v.barre.fret) + 3.2} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#090A0A">
+          1
+        </text>
+      )}
+      {(fingers?.dots ?? []).map((d) => {
+        const pc = (OPEN_MIDI[d.string] + d.fret) % 12;
+        return (
+          <g key={`d${d.string}`}>
+            <circle cx={sx(d.string)} cy={cy(d.fret)} r={6.5} fill={pc === rootPc ? "#FFFFFF" : "var(--color-accent)"} stroke="#090A0A" strokeWidth={0.6} />
+            <text x={sx(d.string)} y={cy(d.fret) + 3.2} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#090A0A">
+              {d.finger}
+            </text>
+          </g>
+        );
       })}
     </svg>
   );

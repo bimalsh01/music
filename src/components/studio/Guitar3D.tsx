@@ -93,12 +93,18 @@ type Three = typeof import("three");
 export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/examples/jsm/environments/RoomEnvironment.js").RoomEnvironment, host: HTMLElement, first: Guitar3DProps): Api {
   const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  // Sharp enough on any screen while cheap enough to draw every frame during a song. If frames still
+  // come in slow while playing, the loop steps down to the next ratio (see `adapt`).
+  const RATIOS = [Math.min(1.5, window.devicePixelRatio || 1), 1, 0.75];
+  let quality = 0;
+  renderer.setPixelRatio(RATIOS[0]);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Shadows are only redrawn when something that casts one moves (a new chord, a resize), not every frame.
+  renderer.shadowMap.autoUpdate = false;
   renderer.domElement.style.display = "block";
   renderer.domElement.style.width = "100%";
   renderer.domElement.style.height = "100%";
@@ -332,10 +338,47 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
     parent.add(m);
     return m;
   };
-  const shared = new Set<T.Material>([mAccent, mRubber, mShade]);
+  const mSkin = std({ color: "#d9a07f", roughness: 0.55 });
+  const shared = new Set<T.Material>([mAccent, mRubber, mShade, mSkin]);
   const markers = new THREE.Group();
   const ghosts = new THREE.Group();
-  guitar.add(markers, ghosts);
+  /** The fretting hand: one finger per dot, reaching over the far edge of the neck onto its fret. */
+  const hand = new THREE.Group();
+  guitar.add(markers, ghosts, hand);
+  const UP = new THREE.Vector3(0, 1, 0);
+  const capsule = (a: T.Vector3, b: T.Vector3, r: number, parent: T.Object3D) => {
+    const d = new THREE.Vector3().subVectors(b, a);
+    const m = temp(new THREE.CapsuleGeometry(r, Math.max(0.01, d.length()), 6, 14), mSkin, parent);
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(UP, d.normalize());
+    m.castShadow = true;
+    return m;
+  };
+  /** A finger from behind the neck, over a knuckle, down to its tip on the string. */
+  const finger = (x: number, y: number, r = 0.4) => {
+    const tip = new THREE.Vector3(x, y, stringZ(x) + 0.32);
+    const edge = fbWidth(x) / 2;
+    const knuckle = new THREE.Vector3(x + 0.35, Math.min(edge + 0.6, y + 1.4 + (edge - y) * 0.45), stringZ(x) + 2.1);
+    const base = new THREE.Vector3(x + 0.7, edge + 2.6, FB_TOP + 0.4);
+    capsule(tip, knuckle, r, hand);
+    capsule(knuckle, base, r * 1.12, hand);
+  };
+  /** The strumming hand: a pick held over the strings by the soundhole. */
+  const STRUM_X = 47.5;
+  const picker = new THREE.Group();
+  guitar.add(picker);
+  {
+    const pick = add(new THREE.CylinderGeometry(0.75, 0.75, 0.1, 3), mAccent, picker);
+    pick.rotation.x = Math.PI / 2;
+    const thumb = new THREE.Vector3(0.9, 0.3, 1.6);
+    const tm = add(new THREE.CapsuleGeometry(0.5, thumb.length(), 6, 14), mSkin, picker);
+    tm.position.copy(thumb).multiplyScalar(0.5).setZ(thumb.z * 0.5 + 0.2);
+    tm.quaternion.setFromUnitVectors(UP, thumb.clone().normalize());
+  }
+  const pickTop = stringY(0, STRUM_X) - 0.9;
+  const pickBottom = stringY(5, STRUM_X) + 0.9;
+  picker.position.set(STRUM_X, pickTop, stringZ(STRUM_X) + 0.55);
+  picker.visible = false;
   const sprite = (kind: string, x: number, y: number, z: number, size: number, opacity = 1) => {
     const mat = new THREE.SpriteMaterial({ map: tex(kind), depthTest: false, depthWrite: false, transparent: true, opacity });
     const s = new THREE.Sprite(mat);
@@ -357,7 +400,10 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
   let dotXs: number[] = [];
 
   const drawChord = (f: Fingering | null, capo: number) => {
+    renderer.shadowMap.needsUpdate = true;
     clear(markers);
+    clear(hand);
+    picker.visible = !!f;
     dotXs = [];
     born = performance.now();
     if (capo > 0) {
@@ -388,11 +434,15 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
       const bar = temp(new THREE.CapsuleGeometry(0.34, len, 6, 16), mAccent, markers);
       bar.position.set(x, (y0 + y1) / 2, stringZ(x) + 0.25);
       markers.add(sprite("1", x, y0, stringZ(x) + 0.45, MARK));
+      // The index finger lies across the strings and wraps over the far edge.
+      const edge = fbWidth(x) / 2;
+      capsule(new THREE.Vector3(x - 0.2, Math.max(y0, y1), stringZ(x) + 0.55), new THREE.Vector3(x - 0.2, edge + 1.6, FB_TOP + 0.5), 0.42, hand);
       dotXs.push(x);
     }
     for (const d of f.dots) {
       const x = dotX(d.fret + capo);
       markers.add(sprite(String(d.finger), x, stringY(d.string, x), stringZ(x) + 0.45, MARK));
+      finger(x, stringY(d.string, x));
       const shadow = temp(new THREE.CircleGeometry(0.34, 24), mShade, markers);
       shadow.position.set(x + 0.08, stringY(d.string, x) - 0.08, FB_TOP + 0.01);
       dotXs.push(x);
@@ -441,8 +491,11 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
       }
       h = 10;
     }
-    goal.x = (x0 + x1) / 2;
-    goal.d = Math.max(((x1 - x0) / 2 / (tanH * aspect)) * 1.06, (h / 2 / tanH) * 1.05);
+    const gx = (x0 + x1) / 2;
+    const gd = Math.max(((x1 - x0) / 2 / (tanH * aspect)) * 1.06, (h / 2 / tanH) * 1.05);
+    if (Math.abs(gx - goal.x) < 1e-4 && Math.abs(gd - goal.d) < 1e-4) return;
+    goal.x = gx;
+    goal.d = gd;
     kick();
   };
   const place = () => {
@@ -475,15 +528,33 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
     return i * 2 + (at - beats[i] >= gap / 2 ? 1 : 0);
   };
   let raf = 0;
+  /** Set when something changed outside the loop and the next frame must be drawn. */
+  let dirty = true;
   const kick = () => {
+    dirty = true;
     if (!raf) raf = requestAnimationFrame(tick);
+  };
+  let lastDraw = 0;
+  let avg = 16;
+  let samples = 0;
+  /** Drop the pixel ratio a step if frames keep taking longer than ~24 ms while playing. */
+  const adapt = (t: number) => {
+    const dt = t - lastDraw;
+    lastDraw = t;
+    if (!prev.playing || dt > 100) return;
+    avg = avg * 0.95 + dt * 0.05;
+    if (++samples < 90 || avg < 24 || quality >= RATIOS.length - 1) return;
+    quality++;
+    renderer.setPixelRatio(RATIOS[quality]);
+    renderer.setSize(width, height, false);
+    samples = 0;
+    avg = 16;
   };
   const tick = () => {
     raf = 0;
     const t = performance.now();
     let busy = false;
     if (prev.playing) {
-      busy = true;
       const stroke = strokeAt(prev.beats, prev.songTime());
       // Strum only on the next stroke in order; a jump (seek, loop) just resyncs.
       if (stroke >= 0 && stroke === lastStroke + 1) {
@@ -503,28 +574,42 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
     }
     const age = (t - born) / 220;
     const pop = reduced || age >= 1 ? 1 : 0.55 + 0.45 * easeOutBack(age);
-    if (age < 1 && !reduced) busy = true;
+    if (age < 1 && !reduced) {
+      busy = true;
+      renderer.shadowMap.needsUpdate = true;
+    }
     const st = (t - strumAt) / 1000;
     // On each beat the fingers press down: the dots dip and come back.
     const press = reduced || st >= 0.25 || !strumDown ? 1 : 1 - 0.14 * Math.sin((st / 0.25) * Math.PI);
     if (st < 0.25 && !reduced) busy = true;
     for (const c of markers.children) if (c instanceof THREE.Sprite) c.scale.setScalar(c.userData.size * pop * press).setZ(1);
+    // The fingers come down onto a new chord, and press a little on each down-strum.
+    hand.position.z = (reduced || age >= 1 ? 0 : 1.6 * (1 - age) ** 2) - (1 - press) * 1.2;
+    // The pick sweeps across the strings: down from the thick string, up from the thin one.
+    const sweep = reduced ? 1 : Math.min(1, Math.max(0, st / 0.13));
+    picker.position.y = strumDown ? pickTop + (pickBottom - pickTop) * sweep : pickBottom + (pickTop - pickBottom) * sweep;
+    if (sweep < 1) busy = true;
     // Strum: the played strings are hit one after another, light up and ring out.
     strings.forEach((s, i) => {
       s.position.copy(stringBase[i]);
       const played = stringMats[i].opacity === 1;
       const si = st - (strumDown ? i : 5 - i) * 0.024;
       let glow = 0;
-      if (played && si >= 0 && si < 0.8) {
+      if (played && si >= 0 && si < 0.6) {
         glow = strumAmp * Math.exp(-si * 6);
         if (!reduced) s.position.y += Math.sin(si * 2 * Math.PI * (22 - i * 1.5) + i) * 0.12 * glow;
         busy = true;
       } else if (played && si < 0 && st < 1) busy = true;
       stringMats[i].emissiveIntensity = (played && prev.chord >= 0 ? 0.12 : 0) + glow * 1.4;
     });
-    place();
-    renderer.render(scene, camera);
-    if (busy) kick();
+    // While a song plays the loop keeps checking for the next beat, but only draws when something moves.
+    if (dirty || busy) {
+      dirty = false;
+      place();
+      renderer.render(scene, camera);
+      adapt(t);
+    }
+    if (busy || prev.playing) raf = requestAnimationFrame(tick);
   };
 
   const resize = () => {
@@ -532,9 +617,11 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
     width = Math.max(1, Math.round(r.width));
     height = Math.max(1, Math.round(r.height));
     renderer.setSize(width, height, false);
+    renderer.shadowMap.needsUpdate = true;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     frame(prev);
+    kick();
   };
   const ro = new ResizeObserver(resize);
   ro.observe(host);
@@ -547,12 +634,15 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
     if (key !== prevKey) {
       prevKey = key;
       drawChord(fingeringFor(p.chord), p.capo);
+      kick();
     }
     const gk = `${p.next}|${p.capo}|${p.showNext && p.next !== p.chord}`;
     if (gk !== prevGhost) {
       prevGhost = gk;
       drawGhost(fingeringFor(p.next), p.capo, p.showNext && p.next !== p.chord);
+      kick();
     }
+    if (p.playing !== prev.playing) kick();
     if (p.playing && !prev.playing) {
       // Resync on play so the first stroke after a pause or seek isn't a jump.
       lastStroke = strokeAt(p.beats, p.songTime()) - 1;
@@ -574,6 +664,7 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
       ro.disconnect();
       clear(markers);
       clear(ghosts);
+      clear(hand);
       for (const d of disposables) d.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

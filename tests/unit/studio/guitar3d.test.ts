@@ -56,16 +56,25 @@ describe("3D guitar scene", () => {
       scene!.traverse((o) => (o instanceof THREE.Sprite && o.visible ? n++ : 0));
       return n;
     };
-    // G: 3 finger dots + 3 open-string rings.
+    const capsules = () => {
+      let n = 0;
+      scene!.traverse((o) => (o instanceof THREE.Mesh && o.geometry instanceof THREE.CapsuleGeometry ? n++ : 0));
+      return n;
+    };
+    // G: 3 finger dots + 3 open-string rings, and a finger (2 joints) on each dot plus the strumming thumb.
     expect(sprites()).toBe(6);
+    expect(capsules()).toBe(3 * 2 + 1);
     // F with a capo, while playing, with the next chord coming: barre "1" + 3 dots + ghosts of C.
     api.update({ ...props, chord: 5, capo: 2, playing: true, close: true, showNext: true });
     flush();
     expect(sprites()).toBe(4 + 3);
+    // F: the barre, the index finger across it, 3 fingers and the thumb.
+    expect(capsules()).toBe(1 + 1 + 3 * 2 + 1);
     api.update({ ...props, chord: -1 });
     flush();
     expect(queue.length).toBe(0);
     expect(sprites()).toBe(0);
+    expect(capsules()).toBe(1);
     api.dispose();
     raf.mockRestore();
     now.mockRestore();

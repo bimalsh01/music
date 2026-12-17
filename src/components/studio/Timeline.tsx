@@ -66,11 +66,36 @@ export function Timeline({
   useEffect(() => {
     const c = canvas.current!;
     let raf = 0;
+    let frameNo = 0;
+    let colors = { ink: "#eee", muted: "#999", accent: "#39ff88", inset: "#17191b", raised: "#26292d" };
+    let lastKey = "";
+    let lastState: unknown[] = [];
     const draw = () => {
       raf = requestAnimationFrame(draw);
+      // Theme colours are read twice a second, not every frame (reading styles forces a layout pass).
+      if (frameNo++ % 30 === 0) {
+        const css = getComputedStyle(c);
+        colors = {
+          ink: css.getPropertyValue("--color-ink") || "#eee",
+          muted: css.getPropertyValue("--color-muted") || "#999",
+          accent: css.getPropertyValue("--color-accent") || "#39ff88",
+          inset: css.getPropertyValue("--color-inset") || "#17191b",
+          raised: css.getPropertyValue("--color-raised") || "#26292d",
+        };
+      }
+      const { ink, muted, accent, inset, raised } = colors;
       const dpr = window.devicePixelRatio || 1;
       const w = c.clientWidth;
       const h = c.clientHeight;
+      const s = state.current;
+      const now = getTime();
+      // Skip the frame when nothing on it has changed (paused, not dragging).
+      const pv = preview.current;
+      const key = `${now}|${w}|${h}|${dpr}|${pv?.a}|${pv?.b}|${ink}|${accent}`;
+      const st = [s.chords, s.loop, s.marks, s.fine, s.duration];
+      if (key === lastKey && st.every((v, i) => v === lastState[i])) return;
+      lastKey = key;
+      lastState = st;
       if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
         c.width = Math.round(w * dpr);
         c.height = Math.round(h * dpr);
@@ -78,14 +103,6 @@ export function Timeline({
       const g = c.getContext("2d")!;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
-      const s = state.current;
-      const css = getComputedStyle(c);
-      const ink = css.getPropertyValue("--color-ink") || "#eee";
-      const muted = css.getPropertyValue("--color-muted") || "#999";
-      const accent = css.getPropertyValue("--color-accent") || "#39ff88";
-      const inset = css.getPropertyValue("--color-inset") || "#17191b";
-      const raised = css.getPropertyValue("--color-raised") || "#26292d";
-      const now = getTime();
       const t0 = viewStart(now, s.duration);
       const x = (t: number) => ((t - t0) / WINDOW) * w;
       const waveTop = LANE + 4;

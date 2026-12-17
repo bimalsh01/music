@@ -101,6 +101,8 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
   /** Shape the player holds for a chord of the original song. */
   const shape = useCallback((c: ChordCode) => (c < 0 ? c : transpose(c, keyShift - capo)), [keyShift, capo]);
   const name = useCallback((c: ChordCode) => chordLabel(c, naming), [naming]);
+  /** The chords as shown (after key shift and capo), kept stable so the timeline only redraws when they change. */
+  const shownChords = useMemo(() => chords.map((c) => ({ ...c, chord: shape(c.chord) })), [chords, shape]);
 
   // ---------- Loading ----------
   const loadFile = useCallback(
@@ -794,7 +796,7 @@ export function Studio({ locale, focus, L }: { locale: Locale; focus: StudioFocu
               <Timeline
                 fine={song.fine}
                 duration={a.duration}
-                chords={chords.map((c) => ({ ...c, chord: shape(c.chord) }))}
+                chords={shownChords}
                 label={L.timeline}
                 loop={settings.loop}
                 marks={marks}
