@@ -33,6 +33,7 @@ export function Timeline({
   onLoop,
   onChordTap,
   chordName,
+  className = "h-[170px] min-[860px]:h-[200px]",
 }: {
   /** Loudness every 10 ms. */
   fine: Float32Array;
@@ -46,13 +47,20 @@ export function Timeline({
   onLoop: (a: number, b: number) => void;
   onChordTap: (index: number) => void;
   chordName: (c: number) => string;
+  /** The canvas height (Tailwind classes). The drawing fits whatever height it gets. */
+  className?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const state = useRef({ chords, loop, marks, chordName, fine, duration });
   useLayoutEffect(() => {
     state.current = { chords, loop, marks, chordName, fine, duration };
   });
-  const drag = useRef<{ x: number; t: number; moved: boolean; lane: "chords" | "wave" | "overview" } | null>(null);
+  const drag = useRef<{
+    x: number;
+    t: number;
+    moved: boolean;
+    lane: "chords" | "wave" | "overview";
+  } | null>(null);
   const preview = useRef<{ a: number; b: number } | null>(null);
 
   useEffect(() => {
@@ -185,7 +193,7 @@ export function Timeline({
       ref={canvas}
       role="img"
       aria-label={label}
-      className="block h-[170px] w-full cursor-pointer touch-none select-none rounded-2xl min-[860px]:h-[200px]"
+      className={`block w-full cursor-pointer touch-none select-none rounded-2xl ${className}`}
       onPointerDown={(e) => {
         const lane = laneAt(e.clientY);
         const t = timeAt(e.clientX, lane);

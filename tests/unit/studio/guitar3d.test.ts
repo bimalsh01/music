@@ -47,7 +47,7 @@ describe("3D guitar scene", () => {
       }
     };
     const host = document.createElement("div");
-    const props: Guitar3DProps = { chord: 7, next: 0, showNext: false, capo: 0, close: false, playing: false, strum: 0, label: "", fallback: null };
+    const props: Guitar3DProps = { chord: 7, next: 0, showNext: false, capo: 0, close: false, playing: false, beats: [0, 0.5, 1, 1.5], songTime: () => 0.6, label: "", fallback: null };
     const api = buildGuitar(fake, Room as never, host, props);
     flush();
     expect(renders).toBeGreaterThan(0);
@@ -59,7 +59,7 @@ describe("3D guitar scene", () => {
     // G: 3 finger dots + 3 open-string rings.
     expect(sprites()).toBe(6);
     // F with a capo, while playing, with the next chord coming: barre "1" + 3 dots + ghosts of C.
-    api.update({ ...props, chord: 5, capo: 2, playing: true, close: true, showNext: true, strum: 1 });
+    api.update({ ...props, chord: 5, capo: 2, playing: true, close: true, showNext: true });
     flush();
     expect(sprites()).toBe(4 + 3);
     api.update({ ...props, chord: -1 });

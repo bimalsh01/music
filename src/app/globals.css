@@ -207,6 +207,20 @@
     }
   }
 
+  /* The practice studio's workspace fills exactly the window under the header (and above the
+     phone tab bar), so the guitar, the player and the timeline never need a scroll. The how-to text
+     follows below it. A very short window falls back to scrolling instead of squashing. */
+  .studio-h {
+    height: calc(100dvh - var(--m-header-h) - var(--m-nav-h) - var(--safe-b));
+    min-height: 480px;
+  }
+  @media (width >= 860px) {
+    .studio-h {
+      height: calc(100dvh - var(--header-h));
+      min-height: 520px;
+    }
+  }
+
   /* Chord diagrams are drawn in fixed px; shrink them on short screens so the hero still fits.
      (Phones scale them to the room that is left instead: see FitBox in ChordLookup.) */
   @media (width >= 860px) and (height <= 760px) {

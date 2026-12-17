@@ -21,8 +21,13 @@ export interface Guitar3DProps {
   /** Zoom in on the fingers instead of showing the whole guitar. Narrow screens always zoom in. */
   close: boolean;
   playing: boolean;
-  /** Changes on every chord change while the song plays: the strings to strum shimmer. */
-  strum: number;
+  /**
+   * The song's beats, in song seconds. While the song plays, the fingers press and the strings are
+   * strummed in time: a full down-strum on each beat and a lighter up-strum halfway to the next.
+   */
+  beats: readonly number[];
+  /** Where the song is now, in song seconds. Read every frame while playing, so strums land on the beat. */
+  songTime: () => number;
   label: string;
   /** Shown if WebGL isn't available. */
   fallback: ReactNode;
@@ -452,6 +457,23 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
   // ---------- Loop ----------
   let born = 0;
   let strumAt = -1e9;
+  let strumDown = true;
+  let strumAmp = 1;
+  let lastStroke = -1;
+  /** Which stroke the song is on: 2 per beat (down on the beat, up halfway), -1 before the first. */
+  const strokeAt = (beats: readonly number[], at: number) => {
+    let lo = 0;
+    let hi = beats.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (beats[mid] <= at) lo = mid + 1;
+      else hi = mid;
+    }
+    const i = lo - 1;
+    if (i < 0) return -1;
+    const gap = i + 1 < beats.length ? beats[i + 1] - beats[i] : i > 0 ? beats[i] - beats[i - 1] : 0.5;
+    return i * 2 + (at - beats[i] >= gap / 2 ? 1 : 0);
+  };
   let raf = 0;
   const kick = () => {
     if (!raf) raf = requestAnimationFrame(tick);
@@ -460,6 +482,17 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
     raf = 0;
     const t = performance.now();
     let busy = false;
+    if (prev.playing) {
+      busy = true;
+      const stroke = strokeAt(prev.beats, prev.songTime());
+      // Strum only on the next stroke in order; a jump (seek, loop) just resyncs.
+      if (stroke >= 0 && stroke === lastStroke + 1) {
+        strumAt = t;
+        strumDown = stroke % 2 === 0;
+        strumAmp = strumDown ? 1 : 0.55;
+      }
+      lastStroke = stroke;
+    }
     const k = reduced ? 1 : 0.14;
     cam.x += (goal.x - cam.x) * k;
     cam.d += (goal.d - cam.d) * k;
@@ -471,14 +504,23 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
     const age = (t - born) / 220;
     const pop = reduced || age >= 1 ? 1 : 0.55 + 0.45 * easeOutBack(age);
     if (age < 1 && !reduced) busy = true;
-    for (const c of markers.children) if (c instanceof THREE.Sprite) c.scale.setScalar(c.userData.size * pop).setZ(1);
     const st = (t - strumAt) / 1000;
+    // On each beat the fingers press down: the dots dip and come back.
+    const press = reduced || st >= 0.25 || !strumDown ? 1 : 1 - 0.14 * Math.sin((st / 0.25) * Math.PI);
+    if (st < 0.25 && !reduced) busy = true;
+    for (const c of markers.children) if (c instanceof THREE.Sprite) c.scale.setScalar(c.userData.size * pop * press).setZ(1);
+    // Strum: the played strings are hit one after another, light up and ring out.
     strings.forEach((s, i) => {
       s.position.copy(stringBase[i]);
-      if (!reduced && st < 0.9 && stringMats[i].opacity === 1) {
-        s.position.y += Math.sin(st * 2 * Math.PI * (22 - i * 1.5) + i) * 0.045 * Math.exp(-st * 5);
+      const played = stringMats[i].opacity === 1;
+      const si = st - (strumDown ? i : 5 - i) * 0.024;
+      let glow = 0;
+      if (played && si >= 0 && si < 0.8) {
+        glow = strumAmp * Math.exp(-si * 6);
+        if (!reduced) s.position.y += Math.sin(si * 2 * Math.PI * (22 - i * 1.5) + i) * 0.12 * glow;
         busy = true;
-      }
+      } else if (played && si < 0 && st < 1) busy = true;
+      stringMats[i].emissiveIntensity = (played && prev.chord >= 0 ? 0.12 : 0) + glow * 1.4;
     });
     place();
     renderer.render(scene, camera);
@@ -511,7 +553,11 @@ export function buildGuitar(THREE: Three, RoomEnvironment: typeof import("three/
       prevGhost = gk;
       drawGhost(fingeringFor(p.next), p.capo, p.showNext && p.next !== p.chord);
     }
-    if (p.strum !== prev.strum && p.playing) strumAt = performance.now();
+    if (p.playing && !prev.playing) {
+      // Resync on play so the first stroke after a pause or seek isn't a jump.
+      lastStroke = strokeAt(p.beats, p.songTime()) - 1;
+      kick();
+    }
     prev = p;
     frame(p);
   };

@@ -67,7 +67,7 @@ export default async function ToolPage({ params }: PageProps<"/[locale]/[tool]">
       {faq && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faq }} />}
       <SiteHeader locale={locale} toolId={tool.id} site={d.site} />
       {/* The studio uses the full width of the window; its how-to and guide text follow in the usual column. */}
-      {tool.kind === "studio" && <div className="w-full pt-6 min-[860px]:pt-8">{body}</div>}
+      {tool.kind === "studio" && <div className="w-full">{body}</div>}
       <PageMain top={tool.kind === "studio" ? "pt-20" : undefined}>
         {tool.kind !== "studio" && body}
         <HowTo title={text.how} steps={[text.how1, text.how2, text.how3]} nextLabel={text.next} nextHref={toolPath(locale, tool.next)!} />
