@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { buildGuitar, type Guitar3DProps } from "@/components/studio/Guitar3D";
+import { buildGuitar, FINGERS, fingerJoints, type Guitar3DProps } from "@/components/studio/Guitar3D";
 
 /** Build the whole scene with a stand-in renderer, so a mistake in the guitar code fails here, not on the page. */
 describe("3D guitar scene", () => {
@@ -56,27 +56,53 @@ describe("3D guitar scene", () => {
       scene!.traverse((o) => (o instanceof THREE.Sprite && o.visible ? n++ : 0));
       return n;
     };
-    const capsules = () => {
+    const named = (name: string) => {
       let n = 0;
-      scene!.traverse((o) => (o instanceof THREE.Mesh && o.geometry instanceof THREE.CapsuleGeometry ? n++ : 0));
+      scene!.traverse((o) => (o.name === name && o.visible ? n++ : 0));
       return n;
     };
-    // G: 3 finger dots + 3 open-string rings, and a finger (2 joints) on each dot plus the strumming thumb.
-    expect(sprites()).toBe(6);
-    expect(capsules()).toBe(3 * 2 + 1);
-    // F with a capo, while playing, with the next chord coming: barre "1" + 3 dots + ghosts of C.
+    const handParts = named("hand");
+    // A whole hand: four fingers of 3 bones, 4 joints and a nail, plus palm, wrist and a 2-bone thumb.
+    expect(handParts).toBe(4 * 8 + 2 + 2 + 3);
+    // G: a glow under each of its 3 notes, and nothing written on the guitar.
+    expect(sprites()).toBe(0);
+    expect(named("press")).toBe(3);
+    // F with a capo, while playing, with the next chord coming: the barre and 3 notes glow, faint rings show C.
     api.update({ ...props, chord: 5, capo: 2, playing: true, close: true, showNext: true });
     flush();
-    expect(sprites()).toBe(4 + 3);
-    // F: the barre, the index finger across it, 3 fingers and the thumb.
-    expect(capsules()).toBe(1 + 1 + 3 * 2 + 1);
+    expect(named("press")).toBe(4);
+    expect(sprites()).toBe(3);
+    // A rest: no marks, the hand stays, and the loop goes quiet once paused.
     api.update({ ...props, chord: -1 });
     flush();
     expect(queue.length).toBe(0);
     expect(sprites()).toBe(0);
-    expect(capsules()).toBe(1);
+    expect(named("press")).toBe(0);
+    expect(named("hand")).toBe(handParts);
     api.dispose();
     raf.mockRestore();
     now.mockRestore();
+  });
+});
+
+describe("finger bending", () => {
+  it("lands the fingertip on the note with every bone at its own length, the middle joint arched up", () => {
+    const spec = FINGERS[1];
+    const knuckle = new THREE.Vector3(5, 3.6, 0.85);
+    const tip = new THREE.Vector3(6, -1.2, 1.9);
+    const dir = new THREE.Vector3(0, 0.45, 1).normalize();
+    const [k, pip, dip, end] = fingerJoints(THREE, knuckle, tip, spec.len, dir);
+    expect(end.distanceTo(tip)).toBeLessThan(1e-6);
+    expect(k.distanceTo(pip)).toBeCloseTo(spec.len[0], 5);
+    expect(pip.distanceTo(dip)).toBeCloseTo(spec.len[1], 5);
+    expect(dip.distanceTo(end)).toBeCloseTo(spec.len[2], 5);
+    expect(pip.z).toBeGreaterThan(dip.z);
+    expect(pip.z).toBeGreaterThan(knuckle.z);
+  });
+  it("stretches toward a note that is out of reach instead of breaking", () => {
+    const spec = FINGERS[3];
+    const [k, pip, dip] = fingerJoints(THREE, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -30, 0), spec.len, new THREE.Vector3(0, 0, 1));
+    expect(k.distanceTo(pip)).toBeCloseTo(spec.len[0], 5);
+    expect(pip.distanceTo(dip)).toBeCloseTo(spec.len[1], 5);
   });
 });
